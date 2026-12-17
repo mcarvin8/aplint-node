@@ -115,6 +115,8 @@ use the same checkout. Salesforce engine defaults and file discovery can differ 
 aplint, so compare finding counts alongside timing.
 
 Each case uses five fresh processes per tool, alternating order after one untimed run.
+If Salesforce finding counts vary by rule, the benchmark discards the entire case and retries
+it once with a fresh warmup. A repeat mismatch or any aplint inconsistency fails the run.
 The untimed run samples summed process-tree RSS every 10 ms, including Java and Python
 children. Shared memory may be counted multiple times and short peaks can be missed.
 To reproduce after installing the workflow dependencies, building the addon and setting APLINT to the matching native binary, run

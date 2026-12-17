@@ -87,7 +87,27 @@ def measure(cmd, output, engines, memory, env):
     return Counter(item["rule"] for item in findings), elapsed, peak / 2**20, data["versions"] if engines else None
 
 
+class SalesforceCountMismatch(ValueError):
+    pass
+
+
 def benchmark(case, root, runs, tmp, selectors):
+    # Keep one complete, internally consistent series including its warmup.
+    for attempt in (1, 2):
+        folder = tmp / str(attempt)
+        folder.mkdir()
+        try:
+            row = run_case(case, root, runs, folder, selectors)
+        except SalesforceCountMismatch as error:
+            if attempt == 2:
+                raise
+            print(f"::warning::{error}. Discarding this series and repeating the case once.", flush=True)
+        else:
+            row["attempts"] = attempt
+            return row
+
+
+def run_case(case, root, runs, tmp, selectors):
     label, project, filename, flags, engines = case
     project_dir = root / project
     env = os.environ.copy()
@@ -124,7 +144,9 @@ def benchmark(case, root, runs, tmp, selectors):
                     result["engines"] = versions
             else:
                 if counts != result[tool]["byRule"]:
-                    raise ValueError(f"Inconsistent {tool} finding count for {label}")
+                    delta = differences(counts, result[tool]["byRule"])
+                    error = SalesforceCountMismatch if tool == "sf" else ValueError
+                    raise error(f"{label} {tool} sample {i} minus warmup by rule: {delta}")
                 result[tool]["ms"].append(ms)
     result["delta"] = differences(result["node"]["byRule"], result["sf"]["byRule"])
     return result
@@ -193,6 +215,8 @@ def main():
                 f"{node['peakMiB']} | {sf['peakMiB']} | {node['findings']} / {sf['findings']} |")
         print(line, flush=True)
         lines.append(line)
+        if row["attempts"] > 1:
+            print(f"Using the complete second series for {row['label']}", flush=True)
         for rule, delta in row["delta"].items():
             details.append(f"| {row['label']} | {rule} | {node['byRule'].get(rule, 0)} "
                            f"| {sf['byRule'].get(rule, 0)} | {delta:+d} |")

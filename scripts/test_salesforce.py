@@ -52,3 +52,32 @@ class StartupTests(unittest.TestCase):
             self.assertTrue(all(len(values) == 3 for values in samples.values()))
             with self.assertRaises(ValueError):
                 startup(1, "aplint 2")
+
+
+class ConsistencyTests(unittest.TestCase):
+    def run_series(self, counts):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from salesforce import benchmark
+
+        with TemporaryDirectory() as directory, patch("salesforce.version", return_value="sha"), \
+                patch("salesforce.measure") as measure, patch("builtins.print"):
+            root = Path(directory)
+            measure.side_effect = [({"Example": count}, i, 10, None) for i, count in enumerate(counts)]
+            return benchmark(("Apex", ".", None, (), ["pmd:Apex"]), root, 1, root, None)
+
+    def test_sf_retry_replaces_entire_series(self):
+        row = self.run_series([1, 2, 3, 1, 2, 2, 1])
+        self.assertEqual(row["attempts"], 2)
+        self.assertEqual(row["node"]["ms"], [6])
+        self.assertEqual(row["sf"]["ms"], [5])
+
+    def test_persistent_sf_mismatch_fails_with_rule(self):
+        from salesforce import SalesforceCountMismatch
+        with self.assertRaisesRegex(SalesforceCountMismatch, "Example"):
+            self.run_series([1, 2, 3, 1, 2, 3])
+
+    def test_node_mismatch_fails_immediately(self):
+        with self.assertRaisesRegex(ValueError, "node sample 1"):
+            self.run_series([1, 2, 2, 3])
