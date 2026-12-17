@@ -7,6 +7,10 @@ It requires no Salesforce CLI, authenticated org, Salesforce Code Analyzer, Java
 ## Prerequisites
 
 - Salesforce DX project with a `sfdx-project.json`
+    - For project-wide Apex rules such as `UnusedMethod` and `AvoidInterfaceAsMapKey`, aplint looks up the nearest
+      `sfdx-project.json` file and indexes Apex files in its `packageDirectories`. This avoids requiring an environment
+      variable like PMD. If your project references managed packages whose source is unavailable, declare their namespaces
+      in `sfdx-project.json`. See [Project-Wide Apex Rules](https://github.com/mcarvin8/aplint#project-wide-apex-rules).
 - Node.js 22.22.1 or later
 
 ## Install
