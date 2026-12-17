@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/mcarvin8/aplint-node/compare/v0.1.1...v0.1.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ci:** measure CLI startup and retry inconsistent Salesforce benchmark runs ([#10](https://github.com/mcarvin8/aplint-node/issues/10)) ([51bd67d](https://github.com/mcarvin8/aplint-node/commit/51bd67dd90a24764ee1e681475af7659db48ded3))
+
 ## [0.1.1](https://github.com/mcarvin8/aplint-node/compare/v0.1.0...v0.1.1) (2026-12-17)
 
 
