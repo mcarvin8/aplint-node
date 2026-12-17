@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/mcarvin8/aplint-node/compare/v0.1.0...v0.1.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ci:** publish native packages automatically via npm trusted publishing ([#7](https://github.com/mcarvin8/aplint-node/issues/7)) ([59037f1](https://github.com/mcarvin8/aplint-node/commit/59037f110f03e1c00bb4cc83691ceda2536e6a5f))
+
 ## [0.1.0](https://github.com/mcarvin8/aplint-node/compare/v0.0.1...v0.1.0) (2026-12-17)
 
 
