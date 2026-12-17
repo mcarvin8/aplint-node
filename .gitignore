@@ -11,3 +11,4 @@
 /dist/
 .sf/
 .sfdx/
+__pycache__/
