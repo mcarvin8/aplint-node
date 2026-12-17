@@ -1,0 +1,89 @@
+name: Salesforce CLI comparison
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/compare-salesforce.yml'
+      - 'scripts/salesforce.py'
+      - 'scripts/test_salesforce.py'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Samples per CLI and case (1-20)
+        type: number
+        default: 5
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salesforce-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SF_AUTOUPDATE_DISABLE: 'true'
+      SF_DISABLE_TELEMETRY: 'true'
+      SF_VERSION: '2.162.7'
+      ANALYZER_VERSION: '5.17.0'
+      OUT: target/salesforce-out
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test benchmark and build optimized addon
+        run: |
+          python -m pip install psutil==7.2.2
+          python -m unittest discover -s scripts -p 'test_salesforce.py'
+          npm ci
+          npm run build
+      - name: Install Salesforce CLI and Code Analyzer
+        run: |
+          npm install -g "@salesforce/cli@$SF_VERSION"
+          sf plugins install "@salesforce/plugin-code-analyzer@$ANALYZER_VERSION"
+          sf plugins
+      - name: Fetch projects listed by the matching aplint release
+        run: |
+          tag="v$(node -p "require('./index.js').version()")"
+          base="https://raw.githubusercontent.com/mcarvin8/aplint/$tag/scripts"
+          for list in corpus.txt flow-corpus.txt; do
+            curl -fsSL --retry 3 "$base/$list" -o "$RUNNER_TEMP/$list"
+          done
+          for name in apex-recipes dreamhouse-lwc NPSP; do
+            repo=$(awk -v name="$name" '$1 == name {print $2; exit}' "$RUNNER_TEMP/"{corpus,flow-corpus}.txt)
+            [[ "$repo" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]
+            git clone --quiet --depth 1 "https://github.com/$repo.git" "$RUNNER_TEMP/projects/$name"
+          done
+      - name: Compare fresh CLI processes
+        env:
+          RUNS: ${{ inputs.runs || 5 }}
+        run: python scripts/salesforce.py "$RUNNER_TEMP/projects"
+      - name: Report completed cases
+        if: always()
+        run: |
+          if [ -f "$OUT/summary.md" ]; then
+            cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: salesforce-comparison
+          path: ${{ env.OUT }}
+          retention-days: 30
