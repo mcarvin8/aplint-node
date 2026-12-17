@@ -1,5 +1,9 @@
 # @mcarvin/aplint
 
+[![npm version](https://img.shields.io/npm/v/@mcarvin/aplint)](https://www.npmjs.com/package/@mcarvin/aplint)
+[![License](https://img.shields.io/npm/l/@mcarvin/aplint)](https://github.com/mcarvin8/aplint-node/blob/main/LICENSE.md)
+[![Monthly downloads](https://img.shields.io/npm/dm/@mcarvin/aplint)](https://www.npmjs.com/package/@mcarvin/aplint)
+
 Node.js bindings and a standalone CLI for the [aplint](https://github.com/mcarvin8/aplint) rust crate. 
 
 It requires no Salesforce CLI, authenticated org, Salesforce Code Analyzer, Java or Python.
@@ -75,8 +79,8 @@ exclude startup and JSON serialization. RSS is measured separately on Linux. Set
 change the five timed repetitions or `OUT` to change the default `target/compare-out` directory.
 It contains raw diagnostics, sample times, revisions, mismatch examples and a Markdown summary.
 
-The workflow runs on relevant PR changes, manual dispatch and native packaging. Publishing
-requires both the package smoke test and corpus comparison to pass.
+The corpus comparison runs on relevant pull requests and manual dispatch.
+It runs independently of npm publishing.
 
 ## Salesforce CLI benchmark
 
