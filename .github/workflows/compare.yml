@@ -20,11 +20,6 @@ on:
         description: Timed samples per project and entry point
         type: number
         default: 5
-  workflow_call:
-    inputs:
-      use_artifacts:
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -48,22 +43,11 @@ jobs:
         with:
           node-version: '24'
       - uses: dtolnay/rust-toolchain@stable
-        if: ${{ !inputs.use_artifacts }}
       - uses: Swatinem/rust-cache@v2
-        if: ${{ !inputs.use_artifacts }}
       - name: Build optimized host bindings
-        if: ${{ !inputs.use_artifacts }}
         run: |
           npm ci
           npm run build
-      - uses: actions/download-artifact@v8
-        if: inputs.use_artifacts
-        with:
-          name: loader
-      - uses: actions/download-artifact@v8
-        if: inputs.use_artifacts
-        with:
-          name: native-x86_64-unknown-linux-gnu
       - name: Compare against the published Rust CLI
         env:
           RUNS: ${{ inputs.runs || 5 }}

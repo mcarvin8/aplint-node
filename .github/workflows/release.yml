@@ -1,13 +1,9 @@
 name: Native packages
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
-    inputs:
-      mode:
-        description: Build only, stage the first release for approval, or publish via OIDC
-        type: choice
-        default: build
-        options: [build, stage, oidc]
 
 permissions:
   contents: read
@@ -137,15 +133,9 @@ jobs:
           path: packages/*.tgz
           if-no-files-found: error
 
-  compare:
-    needs: build
-    uses: ./.github/workflows/compare.yml
-    with:
-      use_artifacts: true
-
   publish:
-    needs: [package, compare]
-    if: inputs.mode != 'build' && startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    if: github.event_name == 'release' && !github.event.release.prerelease && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -161,19 +151,12 @@ jobs:
           name: packages
           path: packages
       - name: Publish platform packages first
-        env:
-          MODE: ${{ inputs.mode }}
-          NODE_AUTH_TOKEN: ${{ inputs.mode == 'stage' && secrets.NPM_STAGE_TOKEN || '' }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           main="packages/mcarvin-aplint-$version.tgz"
           test -f "$main"
-          if [[ "$MODE" == stage ]]; then
-            test -n "$NODE_AUTH_TOKEN"
-            publish=(npm stage publish)
-          else
-            publish=(npm publish)
-          fi
-          for file in packages/mcarvin-aplint-*-*-"$version".tgz "$main"; do
-            "${publish[@]}" "./$file" --access public --provenance
+          platforms=(packages/mcarvin-aplint-*-*-"$version".tgz)
+          test "${#platforms[@]}" -eq 8
+          for file in "${platforms[@]}" "$main"; do
+            npm publish "./$file" --access public --provenance
           done
