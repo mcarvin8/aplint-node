@@ -88,8 +88,14 @@ tool versions, rule selectors and project revisions.
 The benchmark compares `node bin/aplint.cjs check` with `sf code-analyzer run`. It scans one
 class and the full apex-recipes project with Apex rules, dreamhouse-lwc with Flow rules,
 apex-recipes with all three engines, and NPSP with Regex and its `force-app` package with Apex.
-Each sample
-includes process startup, plugin loading, analysis and writing JSON to disk. Both tools
+Apex cases use the rule names exported by `aplint rules --format pmd-ruleset` and set
+`PMD_APEX_ROOT_DIRECTORY` to the project root for Salesforce, including single-file and
+`force-app` scans. The separate broad PMD baseline repeats apex-recipes with `pmd:Apex`
+and no project variable to preserve the original comparison. It includes Salesforce
+AppExchange and legacy rules. The summary shows per-rule count differences (Node minus
+Salesforce). Equal counts do not establish identical finding locations.
+
+Each sample includes process startup, plugin loading, analysis and writing JSON to disk. Both tools
 use the same checkout. Salesforce engine defaults and file discovery can differ from
 aplint, so compare finding counts alongside timing.
 
