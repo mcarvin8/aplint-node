@@ -12,8 +12,8 @@ on:
         description: Samples per CLI and case (1-20)
         type: number
         default: 5
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -87,3 +87,22 @@ jobs:
           name: salesforce-comparison
           path: ${{ env.OUT }}
           retention-days: 30
+
+  attach:
+    needs: compare
+    if: github.event_name == 'release' && !github.event.release.prerelease && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: salesforce-comparison
+      - name: Attach completed benchmark to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -e '.results | length > 0' results.json >/dev/null
+          jq --arg tag "$GITHUB_REF_NAME" --arg run "$GITHUB_RUN_ID" \
+            '. + {tag: $tag, runId: $run}' results.json > salesforce-comparison.json
+          gh release upload "$GITHUB_REF_NAME" salesforce-comparison.json --repo "$GITHUB_REPOSITORY" --clobber

@@ -85,7 +85,8 @@ It runs independently of npm publishing.
 ## Salesforce CLI benchmark
 
 The [Salesforce CLI comparison](https://github.com/mcarvin8/aplint-node/actions/workflows/compare-salesforce.yml)
-runs on benchmark PRs, version tags and manual dispatch independently of npm publication.
+runs on benchmark PRs, published releases and manual dispatch independently of npm publication.
+Stable releases include a salesforce-comparison.json asset for the aplint benchmark site.
 Open the job summary for timings or download `salesforce-comparison` for individual samples,
 tool versions, rule selectors and project revisions.
 
