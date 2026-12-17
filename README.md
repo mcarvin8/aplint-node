@@ -65,6 +65,24 @@ node bin/aplint.cjs check force-app
 
 Use `npm run build` for an optimized build. The generated loader, declarations and native binaries stay out of Git. See [RELEASING.md](RELEASING.md) for the platform matrix and publishing procedure.
 
+## Corpus comparison
+
+On Linux x64, run `npm ci`, `npm run build` and `bash scripts/compare.sh`. The script uses Git, curl,
+tar, sha256sum and GNU time. It downloads the matching Rust release, verifies its checksum and
+clones the projects in that tag's Apex and Flow corpus lists. Only project files are scanned.
+No project dependencies are installed. For existing Git checkouts on other platforms, set
+`APLINT` to the matching native binary and run `node scripts/compare.mjs path/to/project ...`.
+
+All three entry points use isolated settings. Any difference in diagnostic fields, order or
+duplicate counts fails the comparison. Performance is informational. Fresh processes include
+startup, linting and JSON output. Warm API calls include conversion to JavaScript objects and
+exclude startup and JSON serialization. RSS is measured separately on Linux. Set `RUNS` to
+change the five timed repetitions or `OUT` to change the default `target/compare-out` directory.
+It contains raw diagnostics, sample times, revisions, mismatch examples and a Markdown summary.
+
+The workflow runs on relevant PR changes, manual dispatch and native packaging. Publishing
+requires both the package smoke test and corpus comparison to pass.
+
 ## License
 
 MIT
