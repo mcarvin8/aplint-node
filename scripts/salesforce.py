@@ -1,4 +1,6 @@
 """Compare installed sf and the release build of the local Node CLI."""
+from collections import Counter
+import xml.etree.ElementTree as ET
 import json
 import os
 from pathlib import Path
@@ -22,6 +24,19 @@ CASES = [
 ]
 
 
+def apex_selectors(xml):
+    rules = ET.fromstring(xml).findall("{*}rule")
+    names = sorted({rule.attrib["ref"].rsplit("/", 1)[-1] for rule in rules})
+    if not names:
+        raise ValueError("Empty aplint PMD inventory")
+    return ["pmd:" + name for name in names]
+
+
+def differences(node, sf):
+    return {rule: node.get(rule, 0) - sf.get(rule, 0)
+            for rule in sorted(set(node) | set(sf)) if node.get(rule, 0) != sf.get(rule, 0)}
+
+
 def validate(report, engines):
     versions = report["versions"]
     expected = {name.split(":")[0] for name in engines}
@@ -37,12 +52,12 @@ def validate(report, engines):
     return len(report["violations"])
 
 
-def measure(cmd, output, engines, memory):
+def measure(cmd, output, engines, memory, env):
     # Sample the process tree separately so polling doesn't affect timings.
     peak = 0
     with output.open("wb") as stream:
         start = time.perf_counter()
-        with subprocess.Popen(cmd, stdout=subprocess.DEVNULL if engines else stream) as proc:
+        with subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL if engines else stream) as proc:
             if memory:
                 parent = psutil.Process(proc.pid)
                 while proc.poll() is None:
@@ -63,17 +78,23 @@ def measure(cmd, output, engines, memory):
             elapsed = (time.perf_counter() - start) * 1000
     data = json.loads(output.read_bytes())
     if engines:
-        count = validate(data, engines)
+        validate(data, engines)
+        findings = data["violations"]
     elif isinstance(data, list):
-        count = len(data)
+        findings = data
     else:
         raise ValueError("Expected aplint JSON diagnostics")
-    return count, elapsed, peak / 2**20, data["versions"] if engines else None
+    return Counter(item["rule"] for item in findings), elapsed, peak / 2**20, data["versions"] if engines else None
 
 
-def benchmark(case, root, runs, tmp):
+def benchmark(case, root, runs, tmp, selectors):
     label, project, filename, flags, engines = case
     project_dir = root / project
+    env = os.environ.copy()
+    env.pop("PMD_APEX_ROOT_DIRECTORY", None)
+    if "pmd:Apex" in engines and selectors:
+        env["PMD_APEX_ROOT_DIRECTORY"] = str(project_dir)
+        engines = selectors + [e for e in engines if e != "pmd:Apex"]
     target = project_dir
     if filename:
         target = project_dir / filename if filename == "force-app" else next(project_dir.rglob(filename))
@@ -82,7 +103,7 @@ def benchmark(case, root, runs, tmp):
     print(f"Checking {label} on {target}", flush=True)
     result = dict(label=label, project=project, target=target.relative_to(root).as_posix(),
                   revision=version("git", "-C", str(project_dir), "rev-parse", "HEAD"),
-                  selectors=engines, aplintFlags=flags)
+                  selectors=engines, aplintFlags=flags, pmdRoot=project if "PMD_APEX_ROOT_DIRECTORY" in env else None)
     for i in range(runs + 1):
         for tool in (["node", "sf"] if i % 2 == 0 else ["sf", "node"]):
             path = tmp / f"{tool}-{i}.json"
@@ -94,15 +115,18 @@ def benchmark(case, root, runs, tmp):
             else:
                 cmd = ["node", "bin/aplint.cjs", "check", "--isolated", "--exit-zero",
                        "--format", "json", *flags, "--", str(target)]
-            count, ms, rss, versions = measure(cmd, path, engines if tool == "sf" else None, i == 0)
+            counts, ms, rss, versions = measure(
+                cmd, path, engines if tool == "sf" else None, i == 0, env
+            )
             if i == 0:
-                result[tool] = dict(findings=count, peakMiB=round(rss, 1), ms=[])
+                result[tool] = dict(findings=sum(counts.values()), byRule=counts, peakMiB=round(rss, 1), ms=[])
                 if versions:
                     result["engines"] = versions
             else:
-                if count != result[tool]["findings"]:
+                if counts != result[tool]["byRule"]:
                     raise ValueError(f"Inconsistent {tool} finding count for {label}")
                 result[tool]["ms"].append(ms)
+    result["delta"] = differences(result["node"]["byRule"], result["sf"]["byRule"])
     return result
 
 
@@ -126,9 +150,13 @@ def main():
              "Counts are informational. Engine defaults and file discovery can differ.", "",
              "| Case | Project | Node ms | sf ms | sf / Node | Node RSS | sf RSS | Findings Node / sf |",
              "|---|---|---:|---:|---:|---:|---:|---:|"]
-    for case in CASES:
+    selectors = apex_selectors(version("node", "bin/aplint.cjs", "rules", "--format", "pmd-ruleset"))
+    details = ["", "### Finding count differences (Node minus sf)", "",
+               "| Case | Rule | Node | sf | Delta |", "|---|---|---:|---:|---:|"]
+    baseline = ("Broad PMD baseline", "apex-recipes", None, APEX, ["pmd:Apex"])
+    for case in [*CASES, baseline]:
         with tempfile.TemporaryDirectory() as tmp:
-            row = benchmark(case, root, runs, Path(tmp))
+            row = benchmark(case, root, runs, Path(tmp), None if case == baseline else selectors)
         results.append(row)
         node, sf = row["node"], row["sf"]
         a, b = statistics.mean(node["ms"]), statistics.mean(sf["ms"])
@@ -136,8 +164,11 @@ def main():
                 f"{node['peakMiB']} | {sf['peakMiB']} | {node['findings']} / {sf['findings']} |")
         print(line, flush=True)
         lines.append(line)
+        for rule, delta in row["delta"].items():
+            details.append(f"| {row['label']} | {rule} | {node['byRule'].get(rule, 0)} "
+                           f"| {sf['byRule'].get(rule, 0)} | {delta:+d} |")
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
-        (out / "summary.md").write_text("\n".join(lines) + "\n")
+        (out / "summary.md").write_text("\n".join(lines + details) + "\n")
 
 
 if __name__ == "__main__":
