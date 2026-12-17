@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/npm/l/@mcarvin/aplint)](https://github.com/mcarvin8/aplint-node/blob/main/LICENSE.md)
 [![Monthly downloads](https://img.shields.io/npm/dm/@mcarvin/aplint)](https://www.npmjs.com/package/@mcarvin/aplint)
 
-Node.js bindings and a standalone CLI for the [aplint](https://github.com/mcarvin8/aplint) rust crate. 
+Node.js bindings and a standalone CLI for the [aplint](https://github.com/mcarvin8/aplint) rust crate, a Salesforce Apex and Flow linter. 
 
 It requires no Salesforce CLI, authenticated org, Salesforce Code Analyzer, Java or Python.
 
