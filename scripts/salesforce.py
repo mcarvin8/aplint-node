@@ -134,6 +134,29 @@ def version(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
+def startup(runs, expected):
+    native = os.environ.get("APLINT", "aplint")
+    sf = shutil.which("sf")
+    if version(native, "--version") != expected:
+        raise ValueError("Native and Node aplint versions differ")
+    commands = [
+        ("aplint --version", [native, "--version"]),
+        ("node bin/aplint.cjs --version", ["node", "bin/aplint.cjs", "--version"]),
+        ("sf --version", [sf, "--version"]),
+        ("sf code-analyzer run --help", [sf, "code-analyzer", "run", "--help"]),
+    ]
+    samples = {name: [] for name, _ in commands}
+    for i in range(runs + 1):
+        offset = i % len(commands)
+        for name, command in commands[offset:] + commands[:offset]:
+            start = time.perf_counter()
+            subprocess.run(command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elapsed = (time.perf_counter() - start) * 1000
+            if i:
+                samples[name].append(elapsed)
+    return samples
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     runs = int(os.environ.get("RUNS", "5"))
@@ -144,6 +167,7 @@ def main():
     results = []
     report = dict(plugin=os.getenv("ANALYZER_VERSION"), node=version("node", "--version"), sf=version(shutil.which("sf"), "--version"),
                   aplint=version("node", "bin/aplint.cjs", "--version"), runs=runs, results=results)
+    report["startupMs"] = startup(runs, report["aplint"])
     lines = ["## aplint-node vs Salesforce CLI", "",
              f"{report['aplint']} / Node {report['node']} / {report['sf']}",
              f"Means of {runs} fresh processes after one untimed scan per tool. RSS in MiB.",
@@ -153,6 +177,11 @@ def main():
     selectors = apex_selectors(version("node", "bin/aplint.cjs", "rules", "--format", "pmd-ruleset"))
     details = ["", "### Finding count differences (Node minus sf)", "",
                "| Case | Rule | Node | sf | Delta |", "|---|---|---:|---:|---:|"]
+    details.extend(["", "### CLI startup without linting", "",
+                    "Fresh processes after one warmup. Help includes command loading and rendering.",
+                    "", "| Command | Mean ms |", "|---|---:|"])
+    for command, values in report["startupMs"].items():
+        details.append(f"| `{command}` | {statistics.mean(values):.1f} |")
     baseline = ("Broad PMD baseline", "apex-recipes", None, APEX, ["pmd:Apex"])
     for case in [*CASES, baseline]:
         with tempfile.TemporaryDirectory() as tmp:

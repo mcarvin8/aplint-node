@@ -38,3 +38,17 @@ class ComparisonTests(unittest.TestCase):
 
     def test_equal_totals_can_hide_differences(self):
         self.assertEqual(differences({"A": 2, "B": 1}, {"B": 1, "C": 2}), {"A": 2, "C": -2})
+
+
+class StartupTests(unittest.TestCase):
+    def test_samples_exclude_warmups(self):
+        from unittest.mock import patch
+        from salesforce import startup
+
+        with patch("salesforce.version", return_value="aplint 1"), patch("salesforce.subprocess.run") as run:
+            samples = startup(3, "aplint 1")
+            self.assertEqual(run.call_count, 16)
+            self.assertEqual(len(samples), 4)
+            self.assertTrue(all(len(values) == 3 for values in samples.values()))
+            with self.assertRaises(ValueError):
+                startup(1, "aplint 2")

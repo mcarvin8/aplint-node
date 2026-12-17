@@ -3,6 +3,7 @@ name: Corpus comparison
 on:
   pull_request:
     paths:
+      - 'scripts/fetch-native.sh'
       - 'src/**'
       - 'bin/**'
       - 'index.mjs'

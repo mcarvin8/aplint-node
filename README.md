@@ -8,6 +8,16 @@ Node.js bindings and a standalone CLI for the [aplint](https://github.com/mcarvi
 
 It requires no Salesforce CLI, authenticated org, Salesforce Code Analyzer, Java or Python.
 
+## Why a standalone Node CLI?
+
+For a single file or a pre-commit hook, startup can take a large share of the total time.
+The Node CLI loads the Rust engine directly, so linting can start without launching
+Salesforce CLI or loading its plugins. You can still use both tools in the same DX project.
+
+The [benchmarks](https://mcarvin8.github.io/aplint/node/) measure version and help commands
+separately from full scans. A full scan also includes engine initialization, file discovery,
+analysis and reporting.
+
 ## Prerequisites
 
 - Salesforce DX project with a `sfdx-project.json`
@@ -107,7 +117,7 @@ aplint, so compare finding counts alongside timing.
 Each case uses five fresh processes per tool, alternating order after one untimed run.
 The untimed run samples summed process-tree RSS every 10 ms, including Java and Python
 children. Shared memory may be counted multiple times and short peaks can be missed.
-To reproduce after installing the workflow dependencies and building the addon, run
+To reproduce after installing the workflow dependencies, building the addon and setting APLINT to the matching native binary, run
 `RUNS=5 python scripts/salesforce.py /path/to/projects` with the three named Git checkouts
 under that directory. Reports go to `target/salesforce-out`.
 
