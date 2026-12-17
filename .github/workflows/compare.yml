@@ -1,0 +1,87 @@
+name: Corpus comparison
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'bin/**'
+      - 'index.mjs'
+      - 'build.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/compare.*'
+      - 'scripts/benchmark.mjs'
+      - 'scripts/parity.mjs'
+      - 'test/parity.test.mjs'
+      - '.github/workflows/compare.yml'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Timed samples per project and entry point
+        type: number
+        default: 5
+  workflow_call:
+    inputs:
+      use_artifacts:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  parity:
+    name: Native CLI vs Node CLI and API
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OUT: target/compare-out
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: dtolnay/rust-toolchain@stable
+        if: ${{ !inputs.use_artifacts }}
+      - uses: Swatinem/rust-cache@v2
+        if: ${{ !inputs.use_artifacts }}
+      - name: Build optimized host bindings
+        if: ${{ !inputs.use_artifacts }}
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/download-artifact@v8
+        if: inputs.use_artifacts
+        with:
+          name: loader
+      - uses: actions/download-artifact@v8
+        if: inputs.use_artifacts
+        with:
+          name: native-x86_64-unknown-linux-gnu
+      - name: Compare against the published Rust CLI
+        env:
+          RUNS: ${{ inputs.runs || 5 }}
+        run: |
+          if [ ! -x /usr/bin/time ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y time
+          fi
+          bash scripts/compare.sh
+      - name: Report results
+        if: always()
+        run: |
+          if [ -f "$OUT/summary.md" ]; then
+            cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: corpus-comparison
+          path: ${{ env.OUT }}
+          retention-days: 14

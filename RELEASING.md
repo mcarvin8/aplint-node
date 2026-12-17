@@ -11,7 +11,7 @@ test expectations, then regenerate Cargo.lock and run the test suite.
 The manual **Native packages** workflow (`release.yml`) builds x64 and ARM64 for macOS,
 Windows MSVC, Linux glibc and Linux musl. It creates eight platform packages, pins them as
 optional dependencies of the main package and tests a clean Linux installation from the
-tarballs. Run it in `build` mode to inspect the packages artifact without publishing.
+tarballs. It also checks the Linux addon against the corresponding native Rust release on the full corpus before publishing. Run it in `build` mode to inspect the packages artifact without publishing.
 The other modes require a version tag matching package.json. Use the release tag in the
 workflow's ref selector, or pass `--ref v0.1.0` to `gh workflow run`.
 

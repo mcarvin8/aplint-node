@@ -137,8 +137,14 @@ jobs:
           path: packages/*.tgz
           if-no-files-found: error
 
+  compare:
+    needs: build
+    uses: ./.github/workflows/compare.yml
+    with:
+      use_artifacts: true
+
   publish:
-    needs: package
+    needs: [package, compare]
     if: inputs.mode != 'build' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
