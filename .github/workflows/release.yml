@@ -1,0 +1,173 @@
+name: Native packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build only, stage the first release for approval, or publish via OIDC
+        type: choice
+        default: build
+        options: [build, stage, oidc]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ${{ matrix.settings.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        settings:
+          # macOS
+          - host: macos-latest
+            target: x86_64-apple-darwin
+            build: npm run build -- --target x86_64-apple-darwin
+          - host: macos-latest
+            target: aarch64-apple-darwin
+            build: npm run build -- --target aarch64-apple-darwin
+          # Linux glibc (cross-compiled via the napi-rs cross sysroot, so a
+          # single ubuntu-latest runner can build x64 + arm64 reproducibly).
+          - host: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            build: npm run build -- --target x86_64-unknown-linux-gnu --use-napi-cross
+          - host: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            build: npm run build -- --target aarch64-unknown-linux-gnu --use-napi-cross
+          # Linux musl (Alpine and other musl-based images). napi-rs uses
+          # cargo-zigbuild under the hood; `-x` tells `napi build` to drive it.
+          - host: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            build: npm run build -- --target x86_64-unknown-linux-musl -x
+          - host: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+            build: npm run build -- --target aarch64-unknown-linux-musl -x
+          # Windows
+          - host: windows-latest
+            target: x86_64-pc-windows-msvc
+            build: npm run build -- --target x86_64-pc-windows-msvc
+          - host: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            build: npm run build -- --target aarch64-pc-windows-msvc
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.settings.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.settings.target }}
+      - uses: mlugg/setup-zig@v2
+        if: contains(matrix.settings.target, 'musl')
+        with:
+          version: 0.14.1
+      - uses: taiki-e/install-action@v2
+        if: contains(matrix.settings.target, 'musl')
+        with:
+          tool: cargo-zigbuild
+      - run: npm ci
+      - run: ${{ matrix.settings.build }}
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.settings.target }}
+          path: aplint.*.node
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.settings.target == 'x86_64-unknown-linux-gnu'
+        with:
+          name: loader
+          path: |
+            index.js
+            index.d.ts
+          if-no-files-found: error
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: loader
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: artifacts
+          merge-multiple: true
+      - name: Assemble platform and main tarballs
+        run: |
+          npx napi create-npm-dirs
+          node scripts/assemble.mjs
+          mkdir packages
+          for dir in npm/* dist; do
+            npm pack "./$dir" --pack-destination packages
+          done
+      - name: Test a clean installation of the Linux tarballs
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir "$RUNNER_TEMP/consumer"
+          cp scripts/smoke.cjs "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y
+          npm install --offline "$GITHUB_WORKSPACE/packages/mcarvin-aplint-linux-x64-gnu-$version.tgz" "$GITHUB_WORKSPACE/packages/mcarvin-aplint-$version.tgz"
+          node smoke.cjs
+          ./node_modules/.bin/aplint --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: inputs.mode != 'build' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.17.0
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+      - name: Publish platform packages first
+        env:
+          MODE: ${{ inputs.mode }}
+          NODE_AUTH_TOKEN: ${{ inputs.mode == 'stage' && secrets.NPM_STAGE_TOKEN || '' }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          main="packages/mcarvin-aplint-$version.tgz"
+          test -f "$main"
+          if [[ "$MODE" == stage ]]; then
+            test -n "$NODE_AUTH_TOKEN"
+            publish=(npm stage publish)
+          else
+            publish=(npm publish)
+          fi
+          for file in packages/mcarvin-aplint-*-*-"$version".tgz "$main"; do
+            "${publish[@]}" "./$file" --access public --provenance
+          done

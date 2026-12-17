@@ -1,0 +1,32 @@
+name: Published smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install the published package outside the checkout
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/consumer"
+          cp scripts/smoke.cjs "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y
+          npm install @mcarvin/aplint@latest
+          node smoke.cjs
+          ./node_modules/.bin/aplint --version

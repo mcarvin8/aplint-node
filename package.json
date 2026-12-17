@@ -1,0 +1,77 @@
+{
+  "name": "@mcarvin/aplint",
+  "version": "0.0.1",
+  "description": "Native Salesforce Apex, Flow and Regex linting for Node.js and the command line.",
+  "author": "Matt Carvin",
+  "license": "MIT",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "engines": {
+    "node": ">=22.22.1"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "index.mjs",
+    "bin/aplint.cjs"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "napi": {
+    "binaryName": "aplint",
+    "targets": [
+      "x86_64-apple-darwin",
+      "aarch64-apple-darwin",
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-musl",
+      "x86_64-pc-windows-msvc",
+      "aarch64-pc-windows-msvc"
+    ]
+  },
+  "scripts": {
+    "build": "napi build --platform --release",
+    "build:debug": "napi build --platform",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check bin test scripts index.mjs",
+    "smoke": "node scripts/smoke.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.10.12",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0",
+    "@biomejs/biome": "2.6.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mcarvin8/aplint-node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mcarvin8/aplint-node/issues"
+  },
+  "keywords": [
+    "aplint",
+    "salesforce",
+    "apex",
+    "flow",
+    "linter",
+    "napi-rs"
+  ],
+  "bin": {
+    "aplint": "bin/aplint.cjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "homepage": "https://github.com/mcarvin8/aplint-node#readme"
+}
