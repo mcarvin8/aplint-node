@@ -3,6 +3,7 @@ name: Salesforce CLI comparison
 on:
   pull_request:
     paths:
+      - 'scripts/fetch-native.sh'
       - '.github/workflows/compare-salesforce.yml'
       - 'scripts/salesforce.py'
       - 'scripts/test_salesforce.py'
@@ -62,6 +63,8 @@ jobs:
       - name: Fetch projects listed by the matching aplint release
         run: |
           tag="v$(node -p "require('./index.js').version()")"
+          bash scripts/fetch-native.sh "$tag" "$RUNNER_TEMP"
+          echo "APLINT=$RUNNER_TEMP/aplint" >> "$GITHUB_ENV"
           base="https://raw.githubusercontent.com/mcarvin8/aplint/$tag/scripts"
           for list in corpus.txt flow-corpus.txt; do
             curl -fsSL --retry 3 "$base/$list" -o "$RUNNER_TEMP/$list"
