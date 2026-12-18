@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/mcarvin8/aplint-node/compare/v0.1.2...v0.2.0) (2026-12-18)
+
+
+### Features
+
+* upgrade aplint to 0.8.0 and benchmark AppExchange Apex rules ([#12](https://github.com/mcarvin8/aplint-node/issues/12)) ([07da1d9](https://github.com/mcarvin8/aplint-node/commit/07da1d903e5f62c8f807b69b280792af7b148a7d))
+
 ## [0.1.2](https://github.com/mcarvin8/aplint-node/compare/v0.1.1...v0.1.2) (2026-12-17)
 
 
