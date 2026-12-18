@@ -1,6 +1,6 @@
 {
   "name": "@mcarvin/aplint",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Native Salesforce Apex, Flow and Regex linting for Node.js and the command line.",
   "author": "Matt Carvin",
   "license": "MIT",
