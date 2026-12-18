@@ -13,13 +13,14 @@ import time
 
 import psutil
 
-APEX = ("--ignore", "flow,regex")
+APEX = ("--ignore", "flow,regex,appexchange")
 CASES = [
     ("Single class", "apex-recipes", "AtFutureRecipes.cls", APEX, ["pmd:Apex"]),
     ("Apex", "apex-recipes", None, APEX, ["pmd:Apex"]),
     ("Flow", "dreamhouse-lwc", None, ("--select", "flow"), ["flow"]),
     ("Regex", "NPSP", None, ("--select", "regex"), ["regex"]),
-    ("Combined", "apex-recipes", None, (), ["pmd:Apex", "flow", "regex"]),
+    ("AppExchange", "apex-recipes", None, ("--select", "appexchange"), ["appexchange"]),
+    ("Combined", "apex-recipes", None, (), ["pmd:Apex", "appexchange", "flow", "regex"]),
     ("Large Apex", "NPSP", "force-app", APEX, ["pmd:Apex"]),
 ]
 
@@ -30,6 +31,20 @@ def apex_selectors(xml):
     if not names:
         raise ValueError("Empty aplint PMD inventory")
     return ["pmd:" + name for name in names]
+
+
+def appexchange_selectors(inventory):
+    names = sorted({rule["name"] for rule in inventory if rule["category"] == "appexchange"})
+    if not names:
+        raise ValueError("Empty AppExchange inventory")
+    return ["pmd:" + name for name in names]
+
+
+def expand_case(case, exchange):
+    label, project, filename, flags, engines = case
+    if "appexchange" in engines:
+        engines = [e for e in engines if e != "appexchange"] + exchange
+    return label, project, filename, flags, engines
 
 
 def differences(node, sf):
@@ -187,7 +202,7 @@ def main():
     out = Path(os.environ.get("OUT", "target/salesforce-out"))
     out.mkdir(parents=True, exist_ok=True)
     results = []
-    report = dict(plugin=os.getenv("ANALYZER_VERSION"), node=version("node", "--version"), sf=version(shutil.which("sf"), "--version"),
+    report = dict(schemaVersion=2, plugin=os.getenv("ANALYZER_VERSION"), node=version("node", "--version"), sf=version(shutil.which("sf"), "--version"),
                   aplint=version("node", "bin/aplint.cjs", "--version"), runs=runs, results=results)
     report["startupMs"] = startup(runs, report["aplint"])
     lines = ["## aplint-node vs Salesforce CLI", "",
@@ -197,15 +212,17 @@ def main():
              "| Case | Project | Node ms | sf ms | sf / Node | Node RSS | sf RSS | Findings Node / sf |",
              "|---|---|---:|---:|---:|---:|---:|---:|"]
     selectors = apex_selectors(version("node", "bin/aplint.cjs", "rules", "--format", "pmd-ruleset"))
+    exchange = appexchange_selectors(json.loads(version("node", "bin/aplint.cjs", "rules", "--format", "json")))
     details = ["", "### Finding count differences (Node minus sf)", "",
                "| Case | Rule | Node | sf | Delta |", "|---|---|---:|---:|---:|"]
-    details.extend(["", "### CLI startup without linting", "",
+    startup_lines = ["", "### CLI startup without linting", "",
                     "Fresh processes after one warmup. Help includes command loading and rendering.",
-                    "", "| Command | Mean ms |", "|---|---:|"])
+                    "", "| Command | Mean ms |", "|---|---:|"]
     for command, values in report["startupMs"].items():
-        details.append(f"| `{command}` | {statistics.mean(values):.1f} |")
+        startup_lines.append(f"| `{command}` | {statistics.mean(values):.1f} |")
     baseline = ("Broad PMD baseline", "apex-recipes", None, APEX, ["pmd:Apex"])
     for case in [*CASES, baseline]:
+        case = expand_case(case, exchange)
         with tempfile.TemporaryDirectory() as tmp:
             row = benchmark(case, root, runs, Path(tmp), None if case == baseline else selectors)
         results.append(row)
@@ -221,7 +238,7 @@ def main():
             details.append(f"| {row['label']} | {rule} | {node['byRule'].get(rule, 0)} "
                            f"| {sf['byRule'].get(rule, 0)} | {delta:+d} |")
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
-        (out / "summary.md").write_text("\n".join(lines + details) + "\n")
+        (out / "summary.md").write_text("\n".join(lines + details + startup_lines) + "\n")
 
 
 if __name__ == "__main__":

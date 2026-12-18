@@ -13,7 +13,8 @@ const cli = (...args: string[]) =>
 
 test("exposes the embedded version and filters rule metadata", () => {
   expect(cli("--version").stdout.trim()).toBe(`aplint ${version()}`);
-  expect(rules({ isolated: true })).toHaveLength(89);
+  expect(rules({ isolated: true })).toHaveLength(102);
+  expect(rules({ isolated: true, select: ["appexchange"] })).toHaveLength(13);
   expect(rules({ select: ["regex"], ignore: ["AL901"], isolated: true })).toHaveLength(5);
   expect(rules({ select: ["AL401"], isolated: true })[0]).toMatchObject({
     code: "AL401",
@@ -25,6 +26,7 @@ test("exposes the embedded version and filters rule metadata", () => {
 
 test("checks Apex, Flow and text concurrently", async () => {
   const cases = [
+    ["Installer.cls", "global class Installer implements InstallHandler {}", "AL003", 1],
     ["Example.cls", apex, "AL401", 1],
     ["Example.flow-meta.xml", flow, "AL705", 2],
     ["notes.md", "blacklist", "AL903", 1],
@@ -75,5 +77,5 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.7.1");
+  expect(version()).toBe("0.8.0");
 });

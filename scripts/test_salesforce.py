@@ -1,6 +1,6 @@
 import unittest
 
-from salesforce import apex_selectors, differences, validate
+from salesforce import apex_selectors, appexchange_selectors, differences, validate
 
 
 class ReportTests(unittest.TestCase):
@@ -35,6 +35,23 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(apex_selectors(xml), ["pmd:UnusedMethod"])
         with self.assertRaises(ValueError):
             apex_selectors("<ruleset/>")
+
+    def test_appexchange_selectors(self):
+        inventory = [{"name": "ApexDoc", "category": "documentation"},
+                     {"name": "AvoidGlobalInstallUninstallHandlers", "category": "appexchange"}]
+        self.assertEqual(appexchange_selectors(inventory), ["pmd:AvoidGlobalInstallUninstallHandlers"])
+        with self.assertRaises(ValueError):
+            appexchange_selectors(inventory[:1])
+
+    def test_case_scopes(self):
+        from salesforce import CASES, expand_case
+
+        extra = "pmd:AvoidGlobalInstallUninstallHandlers"
+        cases = {case[0]: expand_case(case, [extra]) for case in CASES}
+        self.assertEqual(cases["AppExchange"][3:], (("--select", "appexchange"), [extra]))
+        self.assertCountEqual(cases["Combined"][4], ["pmd:Apex", "flow", "regex", extra])
+        for label in ("Single class", "Apex", "Large Apex"):
+            self.assertEqual(cases[label][3:], (("--ignore", "flow,regex,appexchange"), ["pmd:Apex"]))
 
     def test_equal_totals_can_hide_differences(self):
         self.assertEqual(differences({"A": 2, "B": 1}, {"B": 1, "C": 2}), {"A": 2, "C": -2})

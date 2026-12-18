@@ -38,6 +38,7 @@ npm install @mcarvin/aplint
 ```sh
 npx aplint check force-app
 npx aplint check force-app --select flow,regex
+npx aplint check force-app --select appexchange
 npx aplint rules --format json
 ```
 
@@ -102,8 +103,12 @@ tool versions, rule selectors and project revisions.
 
 The benchmark compares `node bin/aplint.cjs check` with `sf code-analyzer run`. It scans one
 class and the full apex-recipes project with Apex rules, dreamhouse-lwc with Flow rules,
-apex-recipes with all three engines, and NPSP with Regex and its `force-app` package with Apex.
-Apex cases use the rule names exported by `aplint rules --format pmd-ruleset` and set
+apex-recipes with AppExchange alone and with all four rule groups combined, and NPSP with Regex and its `force-app` package with Apex.
+The AppExchange case selects the 13 Apex rules by name from the embedded rule inventory.
+The combined case includes them alongside upstream PMD, Flow and Regex. Apex-only cases
+exclude AppExchange to preserve the earlier comparison scope.
+
+Upstream Apex cases use the rule names exported by `aplint rules --format pmd-ruleset` and set
 `PMD_APEX_ROOT_DIRECTORY` to the project root for Salesforce, including single-file and
 `force-app` scans. The separate broad PMD baseline repeats apex-recipes with `pmd:Apex`
 and no project variable to preserve the original comparison. It includes Salesforce
