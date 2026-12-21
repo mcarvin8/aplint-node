@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lint, lintSource, rules, runCli, version } from "@mcarvin/aplint";
@@ -77,7 +77,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.9.0");
+  expect(version()).toBe("0.9.1");
 });
 
 test("lists custom rules and applies severity overrides across both lint APIs", async () => {
@@ -151,6 +151,30 @@ test("shares baselines with the CLI and imports a PMD ruleset", async () => {
     await expect(lint({ ...opts, baseline: join(dir, "missing.json") })).rejects.toThrow(
       /cannot load baseline/,
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("previews safe edits without writing and applies them through runCli", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-fix-"));
+  try {
+    const path = join(dir, "Example.cls");
+    const source = "@istest class Example {}  \n";
+    writeFileSync(path, source);
+    const list = cli("rules", "--isolated", "--fixable", "--format", "json");
+    expect(JSON.parse(list.stdout).map((r: { code: string }) => r.code)).toEqual([
+      "AL212",
+      "AL901",
+    ]);
+    const args = ["check", path, "--isolated", "--select", "AL212,AL901"];
+    const preview = cli(...args, "--diff");
+    expect(preview.status).toBe(1);
+    expect(preview.stdout).toContain("+@IsTest class Example {}");
+    expect(readFileSync(path, "utf8")).toBe(source);
+    expect(runCli([...args, "--fix"])).toBe(0);
+    expect(readFileSync(path, "utf8")).toBe("@IsTest class Example {}\n");
+    expect(cli(...args, "--diff").status).toBe(0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
