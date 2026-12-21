@@ -77,5 +77,81 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.8.0");
+  expect(version()).toBe("0.9.0");
+});
+
+test("lists custom rules and applies severity overrides across both lint APIs", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-rules-"));
+  try {
+    const config = join(dir, "aplint.toml");
+    const path = join(dir, "Example.cls");
+    const source = `${apex}\n// TODO`;
+    writeFileSync(path, source);
+    writeFileSync(
+      config,
+      `select = ["AL401", "NoTodo"]
+[rules.AL401]
+severity = "info"
+[[regex]]
+name = "NoTodo"
+pattern = "TODO"
+files = ["*.cls"]
+message = "Resolve this"
+severity = "error"
+[per-file-ignores]
+"Ignored.cls" = ["NoTodo"]
+`,
+    );
+    expect(rules({ config }).map((r) => r.code)).toEqual(["AL401", "NoTodo"]);
+    expect(rules({ config, select: ["NoTodo"] })[0]).toMatchObject({
+      name: "NoTodo",
+      category: "regex",
+      severity: "error",
+      description: "Resolve this",
+    });
+    expect(rules({ config, ignore: ["regex"] })).toHaveLength(1);
+    const found = await lintSource({ config, path, source });
+    expect(found).toMatchObject([
+      { code: "AL401", severity: "info" },
+      { code: "NoTodo", severity: "error" },
+    ]);
+    expect((await lint({ paths: [path], config })).diagnostics).toEqual(found);
+    expect(
+      await lintSource({ config, path: join(dir, "Ignored.cls"), source, select: ["NoTodo"] }),
+    ).toEqual([]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("shares baselines with the CLI and imports a PMD ruleset", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-baseline-"));
+  try {
+    const config = join(dir, "aplint.toml");
+    const input = join(dir, "ruleset.xml");
+    const path = join(dir, "Example.cls");
+    const baseline = join(dir, "known.json");
+    writeFileSync(
+      input,
+      '<ruleset><rule ref="category/apex/errorprone.xml/EmptyCatchBlock"/></ruleset>',
+    );
+    expect(cli("migrate", input, "--output", config).status).toBe(0);
+    writeFileSync(path, apex);
+    const opts = { paths: [path], config };
+    expect((await lint({ ...opts, generateBaseline: baseline })).diagnostics).toHaveLength(1);
+    const args = ["check", path, "--config", config];
+    expect(cli(...args, "--baseline", baseline).status).toBe(0);
+    writeFileSync(path, apex.replace("Exception e", "Exception other"));
+    expect((await lint({ ...opts, baseline })).diagnostics).toHaveLength(1);
+    expect(cli(...args, "--generate-baseline", baseline).status).toBe(0);
+    expect((await lint({ ...opts, baseline })).diagnostics).toEqual([]);
+    await expect(lint({ ...opts, baseline, generateBaseline: baseline })).rejects.toThrow(
+      /mutually exclusive/,
+    );
+    await expect(lint({ ...opts, baseline: join(dir, "missing.json") })).rejects.toThrow(
+      /cannot load baseline/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

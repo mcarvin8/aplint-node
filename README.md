@@ -46,6 +46,49 @@ The CLI supports the same flags, configuration and exit codes as the Rust execut
 See the [rules](https://mcarvin8.github.io/aplint/rules/) and
 [configuration guide](https://github.com/mcarvin8/aplint#configuration).
 
+## Configure project rules
+
+The embedded aplint 0.9.0 engine supports [configuration migration](https://github.com/mcarvin8/aplint#migrate-an-existing-configuration).
+Preview supported settings from PMD or create a new file from Salesforce Code Analyzer.
+
+```sh
+npx aplint migrate ruleset.xml
+npx aplint migrate code-analyzer.yml --output aplint.toml
+```
+
+Review warnings on stderr for skipped settings. The output path must be a new file.
+You can also edit `aplint.toml` directly to override a built-in severity and define a
+[custom Regex rule](https://github.com/mcarvin8/aplint#custom-regex-rules).
+
+```toml
+[rules.EmptyCatchBlock]
+severity = "error"
+
+[[regex]]
+name = "NoTodo"
+pattern = '(?i)\bTODO\b'
+files = ["*.cls", "*.trigger"]
+message = "Resolve this TODO before deployment."
+severity = "warning"
+```
+
+Select the custom rule with `npx aplint check force-app --select NoTodo`. The `regex` selector includes
+both custom and built-in Regex rules. Severity changes the reported level. Findings at all levels
+still count toward the CLI exit code.
+
+## Fail CI only on new findings
+
+Generate a [baseline](https://github.com/mcarvin8/aplint#fail-ci-only-on-new-findings) once from a full scan.
+Commit `aplint-baseline.json`, then run the second command in CI.
+
+```sh
+npx aplint check . --generate-baseline
+npx aplint check . --baseline aplint-baseline.json
+```
+
+Refresh the baseline after fixing existing findings. Generation replaces the entire snapshot,
+so use the same full scan scope and review the diff.
+
 ## Run as a Library
 
 ```js
@@ -68,10 +111,28 @@ console.log(findings, rules({ select: ["flow"] }), version());
 
 CommonJS consumers can use `const { lint } = require("@mcarvin/aplint")`.
 
+The async workspace API shares baseline files with the CLI. Use only one of the two options per call.
+
+```js
+import { lint } from "@mcarvin/aplint";
+
+// Run once to save the baseline and return the full report.
+await lint({ paths: ["."], generateBaseline: "aplint-baseline.json" });
+```
+
+In CI, read the committed snapshot and fail on unmatched findings.
+
+```js
+import { lint } from "@mcarvin/aplint";
+
+const changes = await lint({ paths: ["."], baseline: "aplint-baseline.json" });
+if (changes.diagnostics.length) process.exitCode = 1;
+```
+
 - `lint({ paths, manifests? })` scans files and directories asynchronously. Use it for project-wide Apex and subflow resolution. Multiple package.xml paths restrict findings to their combined members.
 - `lintSource({ path, source })` checks a string asynchronously. Its path controls rule applicability, config matching and companion metadata lookup. This call has no workspace index.
 - Both return findings with `path`, one-based `line` and `column`, `code`, `rule`, `category`, `severity` and `message`. A workspace scan also returns warnings and the selected file count.
-- `rules(options?)` lists rule metadata synchronously. All three calls accept `select` and `ignore` arrays plus an optional `config` path or `isolated: true`. By default the engine discovers configuration from the current working directory.
+- `rules(options?)` lists built-in rule metadata with default severities followed by selected custom rules. All three calls accept `select` and `ignore` arrays plus an optional `config` path or `isolated: true`. By default the engine discovers configuration from the current working directory.
 - `version()` reports the embedded Rust engine version. The npm package has its own version.
 - `runCli(args)` writes to stdout and stderr synchronously. Pass arguments without an executable name. The return code is 0 for success, 1 for findings and 2 for invalid syntax. Runtime errors throw. Prefer the async calls for servers and editors.
 
