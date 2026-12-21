@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/mcarvin8/aplint-node/compare/v0.2.0...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* embed aplint 0.9.0 and expose baselines and custom Regex rules ([#14](https://github.com/mcarvin8/aplint-node/issues/14)) ([76d2062](https://github.com/mcarvin8/aplint-node/commit/76d2062f15e898f2b5d8c0f011ad284094780dc3))
+
 ## [0.2.0](https://github.com/mcarvin8/aplint-node/compare/v0.1.2...v0.2.0) (2026-12-18)
 
 
