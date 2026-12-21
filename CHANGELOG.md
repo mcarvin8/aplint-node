@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/mcarvin8/aplint-node/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+
+### Features
+
+* update aplint to 0.9.1 and document safe autofixes ([#16](https://github.com/mcarvin8/aplint-node/issues/16)) ([2c55dcb](https://github.com/mcarvin8/aplint-node/commit/2c55dcba6fd3af3a0b45f849e9718909da5c69f4))
+
 ## [0.3.0](https://github.com/mcarvin8/aplint-node/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 
