@@ -1,5 +1,5 @@
 //! Native bindings for the same workspace, source linter and CLI used by aplint.
-use aplint::{Linter, Workspace, config::Config};
+use aplint::{Workspace, config::Config};
 use napi::{Error, Result};
 use napi_derive::napi;
 use std::path::Path;
@@ -26,6 +26,10 @@ pub struct LintOptions {
     pub select: Option<Vec<String>>,
     pub ignore: Option<Vec<String>>,
     pub manifests: Option<Vec<String>>,
+    /// Report only findings absent from this baseline.
+    pub baseline: Option<String>,
+    /// Write a baseline to this path and return the full scan.
+    pub generate_baseline: Option<String>,
 }
 
 #[napi(object)]
@@ -111,7 +115,17 @@ pub async fn lint(options: LintOptions) -> Result<LintResult> {
         .map_err(error)?
         .with_manifests(options.manifests.as_deref().unwrap_or_default())
         .map_err(error)?;
-        let report = workspace.lint(&options.paths).map_err(error)?;
+        let report = match (options.baseline, options.generate_baseline) {
+            (Some(_), Some(_)) => {
+                return Err(error(
+                    "baseline and generateBaseline are mutually exclusive",
+                ));
+            }
+            (Some(path), None) => workspace.lint_with_baseline(&options.paths, Path::new(&path)),
+            (None, Some(path)) => workspace.generate_baseline(&options.paths, Path::new(&path)),
+            (None, None) => workspace.lint(&options.paths),
+        }
+        .map_err(error)?;
         Ok(LintResult {
             diagnostics: diagnostics(report.diagnostics)?,
             files_checked: report.files_checked.try_into().map_err(error)?,
@@ -127,18 +141,19 @@ pub async fn lint(options: LintOptions) -> Result<LintResult> {
 pub async fn lint_source(options: SourceOptions) -> Result<Vec<Diagnostic>> {
     tokio::task::spawn_blocking(move || {
         let config = config(options.config.as_deref(), options.isolated)?;
-        let selected = config
-            .selected_rules(
-                options.select.as_deref().unwrap_or_default(),
-                options.ignore.as_deref().unwrap_or_default(),
-            )
-            .map_err(error)?;
         let path = Path::new(&options.path);
-        if config.is_excluded(path) {
+        let excluded = config.is_excluded(path);
+        let ignored = config.ignored_codes(path);
+        let workspace = Workspace::with_selectors(
+            config,
+            options.select.as_deref().unwrap_or_default(),
+            options.ignore.as_deref().unwrap_or_default(),
+        )
+        .map_err(error)?;
+        if excluded {
             return Ok(Vec::new());
         }
-        let ignored = config.ignored_codes(path);
-        let linter = Linter::with_options(selected, config.options);
+        let linter = workspace.linter();
         let mut findings = linter.lint(&options.path, &options.source);
         findings.retain(|d| !ignored.contains(&d.code));
         diagnostics(findings)
@@ -147,7 +162,7 @@ pub async fn lint_source(options: SourceOptions) -> Result<Vec<Diagnostic>> {
     .map_err(error)?
 }
 
-/// Return metadata for the selected rules in code order.
+/// Return built-in rules in code order followed by custom rules in configuration order.
 #[napi]
 pub fn rules(options: Option<RuleOptions>) -> Result<Vec<RuleInfo>> {
     let opts = options.as_ref();
@@ -155,14 +170,15 @@ pub fn rules(options: Option<RuleOptions>) -> Result<Vec<RuleInfo>> {
         opts.and_then(|o| o.config.as_deref()),
         opts.and_then(|o| o.isolated),
     )?;
-    let selected = config
-        .selected_rules(
-            opts.and_then(|o| o.select.as_deref()).unwrap_or_default(),
-            opts.and_then(|o| o.ignore.as_deref()).unwrap_or_default(),
-        )
-        .map_err(error)?;
-    Ok(selected
-        .into_iter()
+    let workspace = Workspace::with_selectors(
+        config,
+        opts.and_then(|o| o.select.as_deref()).unwrap_or_default(),
+        opts.and_then(|o| o.ignore.as_deref()).unwrap_or_default(),
+    )
+    .map_err(error)?;
+    Ok(workspace
+        .rules()
+        .iter()
         .map(|rule| {
             let m = rule.meta();
             RuleInfo {
@@ -176,6 +192,16 @@ pub fn rules(options: Option<RuleOptions>) -> Result<Vec<RuleInfo>> {
                 help_url: m.help_url(),
             }
         })
+        .chain(workspace.custom_rules().iter().map(|rule| RuleInfo {
+            code: rule.name.clone(),
+            name: rule.name.clone(),
+            category: "regex".into(),
+            severity: rule.severity.as_str().into(),
+            description: rule.message.clone(),
+            aliases: vec![],
+            pmd: None,
+            help_url: "https://github.com/mcarvin8/aplint#custom-regex-rules".into(),
+        }))
         .collect())
 }
 
@@ -188,5 +214,5 @@ pub fn run_cli(args: Vec<String>) -> Result<u8> {
 /// Version of the embedded aplint engine.
 #[napi]
 pub fn version() -> &'static str {
-    "0.8.0"
+    "0.9.0"
 }
