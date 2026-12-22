@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/mcarvin8/aplint-node/compare/v0.4.0...v0.5.0) (2026-12-22)
+
+
+### Features
+
+* update aplint to 0.10.1 with expanded autofixes and language server support ([#18](https://github.com/mcarvin8/aplint-node/issues/18)) ([2fcc33f](https://github.com/mcarvin8/aplint-node/commit/2fcc33f4cb982f44b6daeb2fbe15295a9000b5bd))
+
 ## [0.4.0](https://github.com/mcarvin8/aplint-node/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
