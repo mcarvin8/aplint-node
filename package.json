@@ -1,6 +1,6 @@
 {
   "name": "@mcarvin/aplint",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A fast Salesforce linter with a standalone CLI and native Node.js bindings.",
   "author": "Matt Carvin",
   "license": "MIT",
