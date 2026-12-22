@@ -19,6 +19,8 @@ npm install --save-dev @mcarvin/aplint
 npx aplint check force-app
 ```
 
+For live diagnostics and quick fixes, install [aplint for VS Code](https://marketplace.visualstudio.com/items?itemName=mcarvin8.aplint-vscode). The extension bundles its own native server and works independently of npm.
+
 ## Run as a CLI
 
 ```sh
@@ -37,7 +39,11 @@ npx aplint check force-app --diff
 npx aplint check force-app --fix
 ```
 
-Review the diff before writing changes. The first [fixable rules](https://mcarvin8.github.io/aplint/rules/#fixable) correct Apex annotation casing and trim eligible trailing whitespace. See [autofix safety checks](https://github.com/mcarvin8/aplint/blob/main/docs/autofix.md).
+Review the diff before writing changes. The ten [fixable rules](https://mcarvin8.github.io/aplint/rules/#fixable) cover legacy test methods, unused locals, braces, combined declarations, annotation casing and whitespace. Mixed indentation fixes require an explicit tab width and indentation style. See [autofix safety checks](https://github.com/mcarvin8/aplint/blob/main/docs/autofix.md).
+
+### Start the language server
+
+Configure a compatible editor to launch `npx aplint server` over standard input and output. The [language server](https://github.com/mcarvin8/aplint/blob/main/docs/lsp.md) checks open documents and offers quick fixes. Use `npx aplint check .` for project-wide analysis.
 
 ## Run as a library
 

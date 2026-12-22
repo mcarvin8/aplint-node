@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-aplint = "=0.9.1"
+aplint = "=0.10.1"
 napi = { version = "3", default-features = false, features = ["napi4", "async"] }
 napi-derive = "3"
 tokio = { version = "1", features = ["rt"] }

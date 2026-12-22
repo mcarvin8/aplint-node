@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { lint, lintSource, rules, runCli, version } from "@mcarvin/aplint";
 import { expect, test } from "vitest";
 
@@ -77,7 +78,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.9.1");
+  expect(version()).toBe("0.10.1");
 });
 
 test("lists custom rules and applies severity overrides across both lint APIs", async () => {
@@ -164,8 +165,16 @@ test("previews safe edits without writing and applies them through runCli", () =
     writeFileSync(path, source);
     const list = cli("rules", "--isolated", "--fixable", "--format", "json");
     expect(JSON.parse(list.stdout).map((r: { code: string }) => r.code)).toEqual([
+      "AL103",
+      "AL108",
+      "AL203",
+      "AL204",
+      "AL205",
+      "AL206",
+      "AL207",
       "AL212",
       "AL901",
+      "AL902",
     ]);
     const args = ["check", path, "--isolated", "--select", "AL212,AL901"];
     const preview = cli(...args, "--diff");
@@ -175,6 +184,97 @@ test("previews safe edits without writing and applies them through runCli", () =
     expect(runCli([...args, "--fix"])).toBe(0);
     expect(readFileSync(path, "utf8")).toBe("@IsTest class Example {}\n");
     expect(cli(...args, "--diff").status).toBe(0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("serves unsaved Apex diagnostics over the Node CLI's stdio", () => {
+  const uri = pathToFileURL(join(tmpdir(), "Example Test.cls")).href;
+  const input = [
+    { id: 1, method: "initialize", params: { capabilities: {} } },
+    { method: "initialized", params: {} },
+    {
+      method: "textDocument/didOpen",
+      params: {
+        textDocument: { uri, languageId: "apex", version: 1, text: "@istest class Example {}" },
+      },
+    },
+    { id: 2, method: "shutdown", params: null },
+    { method: "exit", params: null },
+  ]
+    .map((message) => {
+      const json = JSON.stringify({ jsonrpc: "2.0", ...message });
+      return `Content-Length: ${Buffer.byteLength(json)}\r\n\r\n${json}`;
+    })
+    .join("");
+  const result = spawnSync(
+    process.execPath,
+    ["bin/aplint.cjs", "server", "--isolated", "--select", "AL212"],
+    { input, encoding: "utf8", timeout: 10000 },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  const messages = result.stdout
+    .split(/Content-Length: \d+\r\n\r\n/)
+    .filter(Boolean)
+    .map((body) => JSON.parse(body));
+  expect(messages).toMatchObject([
+    { id: 1, result: { serverInfo: { name: "aplint", version: version() } } },
+    {
+      method: "textDocument/publishDiagnostics",
+      params: { uri, version: 1, diagnostics: [{ code: "AL212", source: "aplint" }] },
+    },
+    { id: 2, result: null },
+  ]);
+});
+
+test("applies all ten guarded fixes through the Node CLI", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-fixes-"));
+  try {
+    const file = join(dir, "Example.cls");
+    const config = join(dir, "aplint.toml");
+    const codes = [
+      "AL103",
+      "AL108",
+      "AL203",
+      "AL204",
+      "AL205",
+      "AL206",
+      "AL207",
+      "AL212",
+      "AL901",
+      "AL902",
+    ];
+    writeFileSync(
+      config,
+      `select = ${JSON.stringify(codes)}
+[rules.NoMixedIndentation]
+indentStyle = "spaces"
+tabWidth = 4
+`,
+    );
+    writeFileSync(
+      file,
+      "@istest class Example {  \n \tstatic testMethod void example() {\n        Integer unused;\n        Integer a = 1, b = 2;\n        if (a < b) work(); else stop();\n        for (Integer i = 0; i < b; i++) work();\n        while (a < b) a++;\n    }\n}\n",
+    );
+    const args = ["check", file, "--config", config];
+    const before = cli(...args, "--format", "json");
+    expect(
+      [...new Set(JSON.parse(before.stdout).map((d: { code: string }) => d.code))].sort(),
+    ).toEqual(codes);
+    const fix = cli(...args, "--fix");
+    expect(fix.status, fix.stderr + fix.stdout).toBe(0);
+    expect(readFileSync(file, "utf8")).toEqual(`@IsTest class Example {
+    @IsTest static void example() {
+        Integer a = 1;
+        Integer b = 2;
+        if (a < b) { work(); } else { stop(); }
+        for (Integer i = 0; i < b; i++) { work(); }
+        while (a < b) { a++; }
+    }
+}
+`);
+    expect(cli(...args, "--diff").stdout).toBe("");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
