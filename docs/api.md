@@ -29,7 +29,7 @@ CommonJS consumers can use `const { lint } = require("@mcarvin/aplint")`.
 - Both return findings with `path`, one-based `line` and `column`, `code`, `rule`, `category`, `severity` and `message`. A workspace scan also returns warnings and the selected file count.
 - `rules(options?)` lists built-in rule metadata with default severities followed by selected custom rules. All three calls accept `select` and `ignore` arrays plus an optional `config` path or `isolated: true`. By default the engine discovers configuration from the current working directory.
 - `version()` reports the embedded Rust engine version. The npm package has its own version.
-- `runCli(args)` writes to stdout and stderr synchronously. Pass arguments without an executable name. The return code is 0 for success, 1 for findings and 2 for invalid syntax. Runtime errors throw. Prefer the async calls for servers and editors.
+- `runCli(args)` writes to stdout and stderr synchronously. Pass arguments without an executable name. The return code is 0 for success, 1 for findings and 2 for invalid syntax. Runtime errors throw. For LSP clients, launch the CLI with `aplint server` in a dedicated process. Calling `runCli(["server"])` directly blocks the Node.js event loop and uses process stdin and stdout until shutdown.
 
 ## Baselines
 
