@@ -78,7 +78,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.10.1");
+  expect(version()).toBe("0.10.2");
 });
 
 test("lists custom rules and applies severity overrides across both lint APIs", async () => {
