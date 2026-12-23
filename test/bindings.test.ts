@@ -78,7 +78,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.10.2");
+  expect(version()).toBe("0.10.3");
 });
 
 test("lists custom rules and applies severity overrides across both lint APIs", async () => {
@@ -189,15 +189,14 @@ test("previews safe edits without writing and applies them through runCli", () =
   }
 });
 
-test("serves unsaved Apex diagnostics over the Node CLI's stdio", () => {
-  const uri = pathToFileURL(join(tmpdir(), "Example Test.cls")).href;
+function openApex(uri: string, text: string, args: string[], rootUri?: string) {
   const input = [
-    { id: 1, method: "initialize", params: { capabilities: {} } },
+    { id: 1, method: "initialize", params: { capabilities: {}, rootUri } },
     { method: "initialized", params: {} },
     {
       method: "textDocument/didOpen",
       params: {
-        textDocument: { uri, languageId: "apex", version: 1, text: "@istest class Example {}" },
+        textDocument: { uri, languageId: "apex", version: 1, text },
       },
     },
     { id: 2, method: "shutdown", params: null },
@@ -208,16 +207,21 @@ test("serves unsaved Apex diagnostics over the Node CLI's stdio", () => {
       return `Content-Length: ${Buffer.byteLength(json)}\r\n\r\n${json}`;
     })
     .join("");
-  const result = spawnSync(
-    process.execPath,
-    ["bin/aplint.cjs", "server", "--isolated", "--select", "AL212"],
-    { input, encoding: "utf8", timeout: 10000 },
-  );
+  const result = spawnSync(process.execPath, ["bin/aplint.cjs", "server", "--isolated", ...args], {
+    input,
+    encoding: "utf8",
+    timeout: 10000,
+  });
   expect(result.status, result.stderr).toBe(0);
-  const messages = result.stdout
+  return result.stdout
     .split(/Content-Length: \d+\r\n\r\n/)
     .filter(Boolean)
     .map((body) => JSON.parse(body));
+}
+
+test("serves unsaved Apex diagnostics over the Node CLI's stdio", () => {
+  const uri = pathToFileURL(join(tmpdir(), "Example Test.cls")).href;
+  const messages = openApex(uri, "@istest class Example {}", ["--select", "AL212"]);
   expect(messages).toMatchObject([
     { id: 1, result: { serverInfo: { name: "aplint", version: version() } } },
     {
@@ -226,6 +230,29 @@ test("serves unsaved Apex diagnostics over the Node CLI's stdio", () => {
     },
     { id: 2, result: null },
   ]);
+});
+
+test("resolves callers on disk for an unsaved Apex class in project mode", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-project-"));
+  try {
+    writeFileSync(join(dir, "Caller.cls"), "class Caller { void go(){ Service.run(); } }");
+    const uri = pathToFileURL(join(dir, "Service.cls")).href;
+    const messages = openApex(
+      uri,
+      "class Service { public static void run(){} public static void unusedMethod(){} }",
+      ["--project", "--select", "AL310"],
+      pathToFileURL(dir).href,
+    );
+    expect(messages[1]).toMatchObject({
+      method: "textDocument/publishDiagnostics",
+      params: {
+        uri,
+        diagnostics: [{ code: "AL310", message: expect.stringContaining("unusedMethod") }],
+      },
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("applies all ten guarded fixes through the Node CLI", () => {
