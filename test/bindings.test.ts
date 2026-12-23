@@ -78,7 +78,44 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.10.3");
+  expect(version()).toBe("0.10.4");
+});
+
+test("the CLI reuses cached findings and refreshes edited files", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "aplint-cache-"));
+  try {
+    const check = () =>
+      spawnSync(
+        process.execPath,
+        [
+          join(process.cwd(), "bin/aplint.cjs"),
+          "check",
+          "Example.cls",
+          "--isolated",
+          "--select",
+          "AL401",
+          "--cache",
+          "--stats",
+        ],
+        { cwd, encoding: "utf8" },
+      );
+    const file = join(cwd, "Example.cls");
+    writeFileSync(file, apex);
+    const cold = check();
+    expect(cold.status).toBe(1);
+    expect(cold.stdout).toContain("AL401");
+    expect(cold.stderr).toContain("misses=1");
+    const warm = check();
+    expect(warm.status).toBe(1);
+    expect(warm.stdout).toBe(cold.stdout);
+    expect(warm.stderr).toContain("hits=1");
+    writeFileSync(file, "class Example {}");
+    const edited = check();
+    expect(edited.status).toBe(0);
+    expect(edited.stderr).toContain("misses=1");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });
 
 test("lists custom rules and applies severity overrides across both lint APIs", async () => {
