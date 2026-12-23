@@ -43,7 +43,7 @@ Review the diff before writing changes. The ten [fixable rules](https://mcarvin8
 
 ### Start the language server
 
-Configure a compatible editor to launch `npx aplint server` over standard input and output. The [language server](https://github.com/mcarvin8/aplint/blob/main/docs/lsp.md) checks open documents and offers quick fixes. Use `npx aplint check .` for project-wide analysis.
+Configure a compatible editor to launch `npx aplint server` over standard input and output. The [language server](https://github.com/mcarvin8/aplint/blob/main/docs/lsp.md) checks open documents and offers quick fixes. For cross-file Apex references and Flow subflows, launch `npx aplint server --project` from the Salesforce project root. Indexing large projects adds startup time and memory use. Only open documents receive diagnostics. Run `npx aplint check .` for a full report.
 
 ## Run as a library
 
