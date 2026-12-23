@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/mcarvin8/aplint-node/compare/v0.5.1...v0.5.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* update the embedded aplint engine to 0.10.3 ([#22](https://github.com/mcarvin8/aplint-node/issues/22)) ([b808741](https://github.com/mcarvin8/aplint-node/commit/b80874165079f815fb6d513d2aa700f7612c5cf0))
+
 ## [0.5.1](https://github.com/mcarvin8/aplint-node/compare/v0.5.0...v0.5.1) (2026-12-22)
 
 
