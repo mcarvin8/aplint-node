@@ -31,6 +31,10 @@ npx aplint rules
 
 By default, findings produce exit code 1. Use `--exit-zero` to report findings without failing the job.
 
+### Cache repeated checks
+
+Run `npx aplint check . --cache --stats` to reuse findings for unchanged files and see cache hits and misses. Add `.aplint_cache/` to `.gitignore`. The [cache guide](https://github.com/mcarvin8/aplint/blob/main/docs/ci.md) explains dependency invalidation and CI usage.
+
 ### Preview and apply safe fixes
 
 ```sh
