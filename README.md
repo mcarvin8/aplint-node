@@ -92,6 +92,16 @@ The CLI loads the native engine without starting Salesforce CLI or its plugins. 
 | [Benchmarks](https://github.com/mcarvin8/aplint-node/blob/main/docs/benchmarks.md) | Native parity checks and Salesforce CLI comparisons |
 | [Rust engine](https://github.com/mcarvin8/aplint#documentation) | Rule coverage, compatibility and output formats |
 
+## Supported Platforms
+
+This package ships with prebuilt native binaries as platform-specific optional npm packages — your package manager installs only the one matching your `os` / `cpu` / `libc`:
+
+| Platform    | Architectures                        |
+| ----------- | ------------------------------------ |
+| **macOS**   | x64 (Intel), arm64 (Apple Silicon)   |
+| **Linux**   | x64 (gnu + musl), arm64 (gnu + musl) |
+| **Windows** | x64, arm64                           |
+
 ## License
 
 [MIT](https://github.com/mcarvin8/aplint-node/blob/main/LICENSE.md)
