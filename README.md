@@ -62,7 +62,7 @@ Use `lintSource()` for in-memory text and `rules()` to inspect the configured ru
 
 ## Configure project rules
 
-Use `aplint.toml` to select rules, override severity, exclude files and add custom Regex checks. You can also preview a migration from PMD or Salesforce Code Analyzer.
+Use `aplint.toml` to select rules, override severity, exclude files and add custom Regex and [Apex XPath checks](docs/configuration.md#custom-apex-xpath-rules). You can also preview a migration from PMD or Salesforce Code Analyzer.
 
 ```sh
 npx aplint migrate ruleset.xml

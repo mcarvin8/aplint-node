@@ -36,6 +36,22 @@ Select the custom rule with `npx aplint check force-app --select NoTodo`. The `r
 both custom and built-in Regex rules. Severity changes the reported level. Findings at all levels
 still count toward the CLI exit code.
 
+## Custom Apex XPath rules
+
+Add a native XPath check to `aplint.toml` and run `npx aplint check . --select xpath`.
+The Node CLI and both lint APIs use the same Rust matcher. No Java installation is required.
+
+```toml
+[[xpath]]
+name = "NoDebug"
+expression = "//MethodCallExpression[lower-case(@FullMethodName) = 'system.debug']"
+message = "Remove debug logging"
+```
+
+Use `rules({ select: ["xpath"] })` to list configured XPath rules. Migration imports
+[supported inline PMD rules](https://github.com/mcarvin8/aplint/blob/main/docs/configuration.md#custom-apex-xpath-rules)
+and warns about unsupported expressions. Review those warnings before replacing PMD.
+
 ## Fail CI only on new findings
 
 Generate a [baseline](https://github.com/mcarvin8/aplint#fail-ci-only-on-new-findings) once from a full scan.

@@ -78,7 +78,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.10.4");
+  expect(version()).toBe("0.10.5");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {
@@ -144,6 +144,7 @@ severity = "error"
     expect(rules({ config, select: ["NoTodo"] })[0]).toMatchObject({
       name: "NoTodo",
       category: "regex",
+      helpUrl: expect.stringContaining("#custom-regex-rules"),
       severity: "error",
       description: "Resolve this",
     });
@@ -339,6 +340,54 @@ tabWidth = 4
 }
 `);
     expect(cli(...args, "--diff").stdout).toBe("");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("migrates XPath rules and reports consistent metadata through the CLI and bindings", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-xpath-"));
+  try {
+    const config = join(dir, "aplint.toml");
+    const xml = join(dir, "ruleset.xml");
+    const path = join(dir, "Example.cls");
+    const source = "class Example { void run(){ System.debug(1); } }";
+    writeFileSync(path, source);
+    writeFileSync(
+      xml,
+      `<ruleset>
+      <rule name="NoDebug" class="net.sourceforge.pmd.lang.rule.xpath.XPathRule" language="apex" message="Remove {0}">
+        <properties><property name="xpath" value="//MethodCallExpression[@MethodName='debug']"/></properties>
+      </rule>
+    </ruleset>`,
+    );
+    expect(cli("migrate", xml, "--output", config).status).toBe(0);
+    const options = { config, select: ["xpath"] };
+    expect(rules(options)).toMatchObject([
+      {
+        code: "NoDebug",
+        category: "xpath",
+        helpUrl: expect.stringContaining("#custom-apex-xpath-rules"),
+      },
+    ]);
+    const found = await lintSource({ ...options, path, source });
+    expect(found).toMatchObject([{ code: "NoDebug", category: "xpath", message: "Remove debug" }]);
+    expect((await lint({ ...options, paths: [path] })).diagnostics).toEqual(found);
+    const result = cli(
+      "check",
+      path,
+      "--config",
+      config,
+      "--select",
+      "xpath",
+      "--format",
+      "json",
+      "--exit-zero",
+    );
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject([
+      { code: "NoDebug", category: "xpath", message: "Remove debug" },
+    ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
