@@ -195,12 +195,15 @@ pub fn rules(options: Option<RuleOptions>) -> Result<Vec<RuleInfo>> {
         .chain(workspace.custom_rules().iter().map(|rule| RuleInfo {
             code: rule.name.clone(),
             name: rule.name.clone(),
-            category: "regex".into(),
+            category: rule.category().into(),
             severity: rule.severity.as_str().into(),
             description: rule.message.clone(),
             aliases: vec![],
             pmd: None,
-            help_url: "https://github.com/mcarvin8/aplint#custom-regex-rules".into(),
+            help_url: match rule.category() {
+                "xpath" => "https://github.com/mcarvin8/aplint/blob/main/docs/configuration.md#custom-apex-xpath-rules",
+                _ => "https://github.com/mcarvin8/aplint/blob/main/docs/configuration.md#custom-regex-rules",
+            }.into(),
         }))
         .collect())
 }
@@ -214,5 +217,5 @@ pub fn run_cli(args: Vec<String>) -> Result<u8> {
 /// Version of the embedded aplint engine.
 #[napi]
 pub fn version() -> &'static str {
-    "0.10.4"
+    "0.10.5"
 }
