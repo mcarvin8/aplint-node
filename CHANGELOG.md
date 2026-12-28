@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/mcarvin8/aplint-node/compare/v0.5.3...v0.6.0) (2026-12-28)
+
+
+### Features
+
+* embed aplint 0.10.5 and expose custom Apex XPath rules ([#27](https://github.com/mcarvin8/aplint-node/issues/27)) ([aca3af6](https://github.com/mcarvin8/aplint-node/commit/aca3af61803163165af6526802ddb42f31e06682))
+
 ## [0.5.3](https://github.com/mcarvin8/aplint-node/compare/v0.5.2...v0.5.3) (2026-12-23)
 
 
