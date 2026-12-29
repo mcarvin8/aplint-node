@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/mcarvin8/aplint-node/compare/v0.6.0...v0.7.0) (2026-12-29)
+
+
+### Features
+
+* embed aplint 0.11.0 and lint LWC JavaScript ([#29](https://github.com/mcarvin8/aplint-node/issues/29)) ([5a99f08](https://github.com/mcarvin8/aplint-node/commit/5a99f082eed15d1a244f6eb70cf9512ee927c9b0))
+
 ## [0.6.0](https://github.com/mcarvin8/aplint-node/compare/v0.5.3...v0.6.0) (2026-12-28)
 
 
