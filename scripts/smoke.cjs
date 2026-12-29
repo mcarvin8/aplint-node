@@ -7,6 +7,13 @@ async function main() {
   const esm = await import("@mcarvin/aplint");
   assert.equal(esm.version(), binding.version());
   assert.equal(esm.rules({ isolated: true, select: ["AL401"] })[0].name, "EmptyCatchBlock");
+  const [lwc] = await esm.lintSource({
+    path: "lwc/panel/panel.js",
+    source: "class Panel { @wire() records; }",
+    select: ["lwc"],
+    isolated: true,
+  });
+  assert.equal(lwc.code, "LW031");
   const [finding] = await binding.lintSource({
     path: "sample.txt",
     source: "blacklist",

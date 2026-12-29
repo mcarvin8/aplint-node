@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,7 +14,8 @@ const cli = (...args: string[]) =>
 
 test("exposes the embedded version and filters rule metadata", () => {
   expect(cli("--version").stdout.trim()).toBe(`aplint ${version()}`);
-  expect(rules({ isolated: true })).toHaveLength(102);
+  expect(rules({ isolated: true })).toHaveLength(135);
+  expect(rules({ isolated: true, select: ["lwc"] })).toHaveLength(33);
   expect(rules({ isolated: true, select: ["appexchange"] })).toHaveLength(13);
   expect(rules({ select: ["regex"], ignore: ["AL901"], isolated: true })).toHaveLength(5);
   expect(rules({ select: ["AL401"], isolated: true })[0]).toMatchObject({
@@ -23,6 +24,28 @@ test("exposes the embedded version and filters rule metadata", () => {
     category: "errorprone",
   });
   expect(() => rules({ select: ["NoSuchRule"] })).toThrow(/unknown rule selector/);
+});
+
+test("checks LWC bundles consistently across the CLI and both lint APIs", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-lwc-"));
+  try {
+    const bundle = join(dir, "lwc", "panel");
+    mkdirSync(bundle, { recursive: true });
+    const path = join(bundle, "panel.js");
+    const source = "import find from '@salesforce/apex/Search.find';\nfind('Acme');";
+    writeFileSync(path, source);
+    writeFileSync(join(dir, "outside.js"), source);
+    const options = { select: ["lwc"], isolated: true };
+    const report = await lint({ paths: [dir], ...options });
+    expect(report.filesChecked).toBe(1);
+    expect(report.diagnostics).toMatchObject([{ code: "LT004", category: "lwc", line: 2 }]);
+    expect(await lintSource({ path, source, ...options })).toEqual(report.diagnostics);
+    const result = cli("check", dir, "--isolated", "--select", "lwc", "--format", "json");
+    expect(result.status).toBe(1);
+    expect(JSON.parse(result.stdout)).toEqual(report.diagnostics);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("checks Apex, Flow and text concurrently", async () => {
@@ -78,7 +101,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.10.5");
+  expect(version()).toBe("0.11.0");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {

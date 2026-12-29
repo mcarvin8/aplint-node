@@ -25,11 +25,19 @@ For live diagnostics and quick fixes, install [aplint for VS Code](https://marke
 
 ```sh
 npx aplint check . --select security,AL401
+npx aplint check force-app --select lwc
 npx aplint check . --format json
 npx aplint rules
 ```
 
 By default, findings produce exit code 1. Use `--exit-zero` to report findings without failing the job.
+
+### Lightning Web Components
+
+The native engine checks JavaScript directly inside `lwc/<bundle>/` by default. Its
+[33 LWC rules](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#lwc-javascript)
+cover imports, DOM access, decorators, wire adapters and calls to Apex. No ESLint setup is
+required. Use `npx aplint rules --select lwc` to list them.
 
 ### Cache repeated checks
 
