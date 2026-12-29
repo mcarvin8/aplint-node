@@ -35,7 +35,8 @@ class and the full apex-recipes project with Apex rules, dreamhouse-lwc with Flo
 apex-recipes with AppExchange alone and with all four rule groups combined, and NPSP with Regex and its `force-app` package with Apex.
 The AppExchange case selects the 13 Apex rules by name from the embedded rule inventory.
 The combined case includes them alongside upstream PMD, Flow and Regex. Apex-only cases
-exclude AppExchange to preserve the earlier comparison scope.
+exclude AppExchange to preserve the earlier comparison scope. Both the Apex and combined
+cases exclude LWC because the Salesforce command does not run the ESLint engine.
 
 Upstream Apex cases use the rule names exported by `aplint rules --format pmd-ruleset` and set
 `PMD_APEX_ROOT_DIRECTORY` to the project root for Salesforce, including single-file and

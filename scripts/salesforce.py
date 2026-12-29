@@ -13,14 +13,14 @@ import time
 
 import psutil
 
-APEX = ("--ignore", "flow,regex,appexchange")
+APEX = ("--ignore", "flow,regex,appexchange,lwc")
 CASES = [
     ("Single class", "apex-recipes", "AtFutureRecipes.cls", APEX, ["pmd:Apex"]),
     ("Apex", "apex-recipes", None, APEX, ["pmd:Apex"]),
     ("Flow", "dreamhouse-lwc", None, ("--select", "flow"), ["flow"]),
     ("Regex", "NPSP", None, ("--select", "regex"), ["regex"]),
     ("AppExchange", "apex-recipes", None, ("--select", "appexchange"), ["appexchange"]),
-    ("Combined", "apex-recipes", None, (), ["pmd:Apex", "appexchange", "flow", "regex"]),
+    ("Combined", "apex-recipes", None, ("--ignore", "lwc"), ["pmd:Apex", "appexchange", "flow", "regex"]),
     ("Large Apex", "NPSP", "force-app", APEX, ["pmd:Apex"]),
 ]
 

@@ -7,7 +7,7 @@ import { lint, lintSource, rules, version } from "@mcarvin/aplint";
 
 const report = await lint({
   paths: ["force-app"],
-  select: ["security", "flow", "regex"],
+  select: ["security", "flow", "regex", "lwc"],
   ignore: ["AL901"],
 });
 console.log(report.filesChecked, report.warnings, report.diagnostics);
@@ -21,6 +21,26 @@ console.log(findings, rules({ select: ["flow"] }), version());
 ```
 
 CommonJS consumers can use `const { lint } = require("@mcarvin/aplint")`.
+
+## Lightning Web Components
+
+Give `lintSource` a bundle path so the engine recognizes LWC JavaScript. For example,
+LT004 flags passing a string to an Apex method that expects named parameters.
+
+```js
+import { lintSource } from "@mcarvin/aplint";
+
+const findings = await lintSource({
+  path: "force-app/main/default/lwc/searchPanel/searchPanel.js",
+  source: "import search from '@salesforce/apex/Accounts.search';\nsearch('Acme');",
+  select: ["lwc"],
+});
+console.log(findings);
+```
+
+Use `search({ term: 'Acme' })` when the Apex parameter is named `term`.
+For workspace scans, `lint` also accepts manifests containing `LightningComponentBundle`
+members. Nested Jest files, Aura scripts and TypeScript are outside the LWC checks.
 
 ## Options and results
 

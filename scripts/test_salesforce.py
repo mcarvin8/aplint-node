@@ -49,9 +49,10 @@ class ComparisonTests(unittest.TestCase):
         extra = "pmd:AvoidGlobalInstallUninstallHandlers"
         cases = {case[0]: expand_case(case, [extra]) for case in CASES}
         self.assertEqual(cases["AppExchange"][3:], (("--select", "appexchange"), [extra]))
+        self.assertEqual(cases["Combined"][3], ("--ignore", "lwc"))
         self.assertCountEqual(cases["Combined"][4], ["pmd:Apex", "flow", "regex", extra])
         for label in ("Single class", "Apex", "Large Apex"):
-            self.assertEqual(cases[label][3:], (("--ignore", "flow,regex,appexchange"), ["pmd:Apex"]))
+            self.assertEqual(cases[label][3:], (("--ignore", "flow,regex,appexchange,lwc"), ["pmd:Apex"]))
 
     def test_equal_totals_can_hide_differences(self):
         self.assertEqual(differences({"A": 2, "B": 1}, {"B": 1, "C": 2}), {"A": 2, "C": -2})
