@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/mcarvin8/aplint-node/compare/v0.8.0...v0.9.0) (2026-12-30)
+
+
+### Features
+
+* embed aplint 0.13.0 with Aura and Lightning Locker checks ([#33](https://github.com/mcarvin8/aplint-node/issues/33)) ([7d97e8c](https://github.com/mcarvin8/aplint-node/commit/7d97e8c670ff18a865f2efcbec75b41fab989835))
+
 ## [0.8.0](https://github.com/mcarvin8/aplint-node/compare/v0.7.0...v0.8.0) (2026-12-30)
 
 
