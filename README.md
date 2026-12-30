@@ -35,8 +35,9 @@ By default, findings produce exit code 1. Use `--exit-zero` to report findings w
 ### Lightning Web Components
 
 The native engine checks JavaScript directly inside `lwc/<bundle>/` by default. Its
-[33 LWC rules](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#lwc-javascript)
-cover imports, DOM access, decorators, wire adapters and calls to Apex. No ESLint setup is
+[48 LWC rules](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#lwc-javascript)
+cover imports, DOM access, decorators, wire adapters, Apex calls, component lifecycle
+checks and deprecated APIs. No ESLint setup is
 required. Use `npx aplint rules --select lwc` to list them.
 
 ### Cache repeated checks
