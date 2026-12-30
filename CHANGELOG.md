@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/mcarvin8/aplint-node/compare/v0.9.0...v0.10.0) (2026-12-30)
+
+
+### Features
+
+* embed aplint 0.13.1 for LWC TypeScript support ([#35](https://github.com/mcarvin8/aplint-node/issues/35)) ([dca7180](https://github.com/mcarvin8/aplint-node/commit/dca7180d9731897b41296d772de7bc8809ee6ff2))
+
 ## [0.9.0](https://github.com/mcarvin8/aplint-node/compare/v0.8.0...v0.9.0) (2026-12-30)
 
 
