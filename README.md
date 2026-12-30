@@ -1,12 +1,16 @@
-# @mcarvin/aplint
+<br />
+<div align="center">  
+  <img src="https://github.com/mcarvin8/aplint-vscode/blob/main/images/icon.png" width="128" alt="SGD logo">
+  <h1 align="center">APLint </h1>
+
+  <p align="center">
+    A fast Salesforce linter written in Rust and exported to Node.js with a standalone CLI.
+  </p>
+</div>
 
 [![npm version](https://img.shields.io/npm/v/@mcarvin/aplint)](https://www.npmjs.com/package/@mcarvin/aplint)
 [![License](https://img.shields.io/npm/l/@mcarvin/aplint)](https://github.com/mcarvin8/aplint-node/blob/main/LICENSE.md)
 [![Monthly downloads](https://img.shields.io/npm/dm/@mcarvin/aplint)](https://www.npmjs.com/package/@mcarvin/aplint)
-
-A fast Salesforce linter with a standalone CLI and native Node.js bindings.
-
-[aplint](https://github.com/mcarvin8/aplint) runs directly in Node.js through a native Rust addon. It requires no Salesforce CLI, authenticated org, Java or Python.
 
 [Rule catalog](https://mcarvin8.github.io/aplint/rules/) ? [Benchmarks](https://mcarvin8.github.io/aplint/node/) ? [JavaScript API](https://github.com/mcarvin8/aplint-node/blob/main/docs/api.md)
 
