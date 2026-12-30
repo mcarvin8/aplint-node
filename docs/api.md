@@ -42,6 +42,23 @@ Use `search({ term: 'Acme' })` when the Apex parameter is named `term`.
 For workspace scans, `lint` also accepts manifests containing `LightningComponentBundle`
 members. Nested Jest files, Aura scripts and TypeScript are outside the LWC checks.
 
+## Aura JavaScript
+
+Use a bundle path such as `aura/Card/CardController.js` with `lintSource`.
+Workspace scans also support `AuraDefinitionBundle` manifest members.
+
+```js
+const findings = await lintSource({
+  path: "force-app/main/default/aura/Card/CardController.js",
+  source: "$A.getEvt('c:Ready'); window.top;",
+  select: ["aura", "locker"],
+});
+```
+
+This reports AU003 and AU008. Omit `select` to run default checks including AU003.
+Unfiltered `rules()` lists all built-ins, including the optional Locker checks.
+Explicit `ALL` and `AU` selectors also enable Locker.
+
 ## Options and results
 
 - `lint({ paths, manifests? })` scans files and directories asynchronously. Use it for project-wide Apex and subflow resolution. Multiple package.xml paths restrict findings to their combined members.

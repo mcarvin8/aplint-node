@@ -32,6 +32,12 @@ npx aplint rules
 
 By default, findings produce exit code 1. Use `--exit-zero` to report findings without failing the job.
 
+### Aura JavaScript
+
+The [five default Aura checks](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#aura-javascript)
+run on controllers, helpers and renderers in Aura bundles. For projects using Lightning
+Locker, run `npx aplint check force-app --select aura,locker` to include its three checks.
+
 ### Lightning Web Components
 
 The native engine checks JavaScript directly inside `lwc/<bundle>/` by default. Its
