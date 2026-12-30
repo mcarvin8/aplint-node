@@ -14,7 +14,9 @@ const cli = (...args: string[]) =>
 
 test("exposes the embedded version and filters rule metadata", () => {
   expect(cli("--version").stdout.trim()).toBe(`aplint ${version()}`);
-  expect(rules({ isolated: true })).toHaveLength(150);
+  expect(rules({ isolated: true })).toHaveLength(158);
+  expect(rules({ isolated: true, select: ["aura"] })).toHaveLength(5);
+  expect(rules({ isolated: true, select: ["locker"] })).toHaveLength(3);
   expect(rules({ isolated: true, select: ["lwc"] })).toHaveLength(48);
   expect(rules({ isolated: true, select: ["appexchange"] })).toHaveLength(13);
   expect(rules({ select: ["regex"], ignore: ["AL901"], isolated: true })).toHaveLength(5);
@@ -24,6 +26,30 @@ test("exposes the embedded version and filters rule metadata", () => {
     category: "errorprone",
   });
   expect(() => rules({ select: ["NoSuchRule"] })).toThrow(/unknown rule selector/);
+});
+
+test("checks Aura bundles and keeps Locker opt-in", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-aura-"));
+  try {
+    const bundle = join(dir, "aura", "Card");
+    mkdirSync(bundle, { recursive: true });
+    const path = join(bundle, "CardController.js");
+    const source = "$A.getEvt('c:Ready');\nwindow.top;";
+    writeFileSync(path, source);
+    expect(await lintSource({ path, source, isolated: true })).toMatchObject([{ code: "AU003" }]);
+    const options = { select: ["aura", "locker"], isolated: true };
+    const report = await lint({ paths: [dir], ...options });
+    expect(report.diagnostics).toMatchObject([
+      { code: "AU003", category: "aura", line: 1 },
+      { code: "AU008", category: "locker", line: 2 },
+    ]);
+    expect(await lintSource({ path, source, ...options })).toEqual(report.diagnostics);
+    const result = cli("check", dir, "--isolated", "--select", "aura,locker", "--format", "json");
+    expect(result.status).toBe(1);
+    expect(JSON.parse(result.stdout)).toEqual(report.diagnostics);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("checks LWC bundles consistently across the CLI and both lint APIs", async () => {
@@ -105,7 +131,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.12.0");
+  expect(version()).toBe("0.13.0");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {

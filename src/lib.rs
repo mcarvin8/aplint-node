@@ -166,10 +166,14 @@ pub async fn lint_source(options: SourceOptions) -> Result<Vec<Diagnostic>> {
 #[napi]
 pub fn rules(options: Option<RuleOptions>) -> Result<Vec<RuleInfo>> {
     let opts = options.as_ref();
-    let config = config(
+    let mut config = config(
         opts.and_then(|o| o.config.as_deref()),
         opts.and_then(|o| o.isolated),
     )?;
+    // Match the CLI inventory, including opt-in rules when unfiltered.
+    if config.select.is_empty() {
+        config.select.push("ALL".into());
+    }
     let workspace = Workspace::with_selectors(
         config,
         opts.and_then(|o| o.select.as_deref()).unwrap_or_default(),
@@ -217,5 +221,5 @@ pub fn run_cli(args: Vec<String>) -> Result<u8> {
 /// Version of the embedded aplint engine.
 #[napi]
 pub fn version() -> &'static str {
-    "0.12.0"
+    "0.13.0"
 }
