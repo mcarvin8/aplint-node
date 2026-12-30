@@ -24,7 +24,7 @@ CommonJS consumers can use `const { lint } = require("@mcarvin/aplint")`.
 
 ## Lightning Web Components
 
-Give `lintSource` a bundle path so the engine recognizes LWC JavaScript. For example,
+Give `lintSource` a bundle path so the engine recognizes LWC JavaScript or TypeScript. For example,
 LT004 flags passing a string to an Apex method that expects named parameters.
 
 ```js
@@ -40,7 +40,9 @@ console.log(findings);
 
 Use `search({ term: 'Acme' })` when the Apex parameter is named `term`.
 For workspace scans, `lint` also accepts manifests containing `LightningComponentBundle`
-members. Nested Jest files, Aura scripts and TypeScript are outside the LWC checks.
+members. Use a direct bundle path like `lwc/searchPanel/helper.ts` for typed source.
+The same 48 checks run without a `tsconfig.json` or type inference. LWC checks skip
+declarations (`.d.ts`), TSX, nested Jest files and Aura scripts.
 
 ## Aura JavaScript
 
