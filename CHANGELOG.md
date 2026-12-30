@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/mcarvin8/aplint-node/compare/v0.7.0...v0.8.0) (2026-12-30)
+
+
+### Features
+
+* embed aplint 0.12.0 with all 48 LWC rules ([#31](https://github.com/mcarvin8/aplint-node/issues/31)) ([e7d1176](https://github.com/mcarvin8/aplint-node/commit/e7d117640a83de4eae4ab71f403b291791cbf40c))
+
 ## [0.7.0](https://github.com/mcarvin8/aplint-node/compare/v0.6.0...v0.7.0) (2026-12-29)
 
 
