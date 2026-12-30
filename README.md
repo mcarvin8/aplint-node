@@ -1,7 +1,7 @@
 <br />
 <div align="center">  
   <img src="https://github.com/mcarvin8/aplint-vscode/blob/main/images/icon.png" width="128" alt="SGD logo">
-  <h1 align="center">APLint </h1>
+  <h1 align="center">APLint for Node </h1>
 
   <p align="center">
     A fast Salesforce linter written in Rust and exported to Node.js with a standalone CLI.
