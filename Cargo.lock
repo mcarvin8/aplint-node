@@ -75,9 +75,9 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "aplint"
-version = "0.13.0"
+version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b6c94a004a938cea01a00f4b08ec30c360131cd8fb7f6c4ef7059940d1840a1"
+checksum = "b869e4a31e69655ebae719f2dde073eb1c6128a0b3904284e3db2e5e589d1820"
 dependencies = [
  "anyhow",
  "clap",

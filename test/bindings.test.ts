@@ -52,16 +52,22 @@ test("checks Aura bundles and keeps Locker opt-in", async () => {
   }
 });
 
-test("checks LWC bundles consistently across the CLI and both lint APIs", async () => {
+test.each(["js", "ts"])("checks LWC .%s bundles across the CLI and both lint APIs", async (ext) => {
   const dir = mkdtempSync(join(tmpdir(), "aplint-lwc-"));
   try {
     const bundle = join(dir, "lwc", "panel");
     mkdirSync(bundle, { recursive: true });
-    const path = join(bundle, "panel.js");
-    const source =
-      "import find from '@salesforce/apex/Search.find';\nfind('Acme');\nnew Event('change');";
+    const path = join(bundle, `panel.${ext}`);
+    const call = ext === "ts" ? "export function run(): void { find('Acme'); }" : "find('Acme');";
+    const source = [
+      "import find from '@salesforce/apex/Search.find';",
+      call,
+      "new Event('change');",
+    ].join("\n");
     writeFileSync(path, source);
-    writeFileSync(join(dir, "outside.js"), source);
+    writeFileSync(join(dir, `outside.${ext}`), source);
+    writeFileSync(join(bundle, "types.d.ts"), "import 'wire-service';");
+    writeFileSync(join(bundle, "view.tsx"), source);
     const options = { select: ["lwc"], isolated: true };
     const report = await lint({ paths: [dir], ...options });
     expect(report.filesChecked).toBe(1);
@@ -131,7 +137,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.13.0");
+  expect(version()).toBe("0.13.1");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {

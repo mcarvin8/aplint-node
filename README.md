@@ -40,11 +40,11 @@ Locker, run `npx aplint check force-app --select aura,locker` to include its thr
 
 ### Lightning Web Components
 
-The native engine checks JavaScript directly inside `lwc/<bundle>/` by default. Its
-[48 LWC rules](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#lwc-javascript)
+The native engine checks JavaScript and TypeScript directly inside `lwc/<bundle>/` by default. Its
+[48 LWC rules](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#lwc-javascript-and-typescript)
 cover imports, DOM access, decorators, wire adapters, Apex calls, component lifecycle
-checks and deprecated APIs. No ESLint setup is
-required. Use `npx aplint rules --select lwc` to list them.
+checks and deprecated APIs. No ESLint setup or `tsconfig.json` is required.
+Use `npx aplint rules --select lwc` to list them.
 
 ### Cache repeated checks
 
