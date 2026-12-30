@@ -137,7 +137,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.13.1");
+  expect(version()).toBe("0.13.2");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {
@@ -446,6 +446,26 @@ test("migrates XPath rules and reports consistent metadata through the CLI and b
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject([
       { code: "NoDebug", category: "xpath", message: "Remove debug" },
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("reports duplicate Apex blocks through the Node CLI", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-cpd-"));
+  try {
+    for (const file of ["A.cls", "B.cls"]) {
+      writeFileSync(join(dir, file), "Integer count = 0;");
+    }
+    const result = cli("cpd", dir, "--isolated", "--minimum-tokens", "5", "--format", "json");
+    expect(result.status).toBe(1);
+    const groups = JSON.parse(result.stdout);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].tokens).toBe(5);
+    expect(groups[0].locations.map((site: { path: string }) => site.path)).toEqual([
+      join(dir, "A.cls"),
+      join(dir, "B.cls"),
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });

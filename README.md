@@ -32,7 +32,10 @@ npx aplint check . --select security,AL401
 npx aplint check force-app --select lwc
 npx aplint check . --format json
 npx aplint rules
+npx aplint cpd force-app --minimum-tokens 100
 ```
+
+Use [`aplint cpd`](https://github.com/mcarvin8/aplint/blob/main/docs/cpd.md) to find duplicate blocks within and across Apex classes and triggers. The default minimum is 100 tokens. Add `--format json` for grouped locations.
 
 By default, findings produce exit code 1. Use `--exit-zero` to report findings without failing the job.
 
