@@ -137,7 +137,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.13.2");
+  expect(version()).toBe("0.13.3");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {
@@ -467,6 +467,53 @@ test("reports duplicate Apex blocks through the Node CLI", () => {
       join(dir, "A.cls"),
       join(dir, "B.cls"),
     ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("keeps all six CPD languages separate in a combined Node CLI report", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-cpd-all-"));
+  try {
+    const markup = "<p>Hello</p>";
+    const fixtures = {
+      apex: ["cls", "Integer x = 1;"],
+      javascript: ["js", "const x = 1;"],
+      typescript: ["ts", "const x = 1;"],
+      html: ["html", markup],
+      visualforce: ["page", markup],
+      xml: ["xml", markup],
+    };
+    for (const [ext, source] of Object.values(fixtures)) {
+      for (const name of ["A", "B"]) {
+        writeFileSync(join(dir, `${name}.${ext}`), source);
+      }
+    }
+    const result = cli(
+      "cpd",
+      dir,
+      "--isolated",
+      "--language",
+      "all",
+      "--minimum-tokens",
+      "4",
+      "--format",
+      "json",
+      "--exit-zero",
+    );
+    expect(result.status).toBe(0);
+    const groups = JSON.parse(result.stdout);
+    expect(groups).toHaveLength(6);
+    for (const [language, [ext]] of Object.entries(fixtures)) {
+      expect(groups).toContainEqual(
+        expect.objectContaining({
+          language,
+          locations: ["A", "B"].map((name) =>
+            expect.objectContaining({ path: join(dir, `${name}.${ext}`) }),
+          ),
+        }),
+      );
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
