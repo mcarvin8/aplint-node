@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/mcarvin8/aplint-node/compare/v0.11.0...v0.12.0) (2026-12-31)
+
+
+### Features
+
+* support six-language CPD with aplint 0.13.3 ([#39](https://github.com/mcarvin8/aplint-node/issues/39)) ([eab9e0e](https://github.com/mcarvin8/aplint-node/commit/eab9e0ed9a24aa72c283c32c0125775a9e4acb54))
+
 ## [0.11.0](https://github.com/mcarvin8/aplint-node/compare/v0.10.0...v0.11.0) (2026-12-30)
 
 
