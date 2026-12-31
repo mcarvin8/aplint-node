@@ -61,6 +61,22 @@ This reports AU003 and AU008. Omit `select` to run default checks including AU00
 Unfiltered `rules()` lists all built-ins, including the optional Locker checks.
 Explicit `ALL` and `AU` selectors also enable Locker.
 
+## Metadata references
+
+Use `lint()` for project-wide reference checks. The engine reads package directories from
+`sfdx-project.json` and checks only types declared complete in the
+[`[metadata]` configuration](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#salesforce-metadata).
+Selecting the rules alone does not declare any type complete.
+
+```js
+const report = await lint({
+  paths: ["force-app"],
+  config: "aplint.toml",
+  select: ["metadata"],
+});
+console.log(report.diagnostics);
+```
+
 ## Options and results
 
 - `lint({ paths, manifests? })` scans files and directories asynchronously. Use it for project-wide Apex and subflow resolution. Multiple package.xml paths restrict findings to their combined members.
