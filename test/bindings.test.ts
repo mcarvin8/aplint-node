@@ -14,7 +14,8 @@ const cli = (...args: string[]) =>
 
 test("exposes the embedded version and filters rule metadata", () => {
   expect(cli("--version").stdout.trim()).toBe(`aplint ${version()}`);
-  expect(rules({ isolated: true })).toHaveLength(158);
+  expect(rules({ isolated: true })).toHaveLength(168);
+  expect(rules({ isolated: true, select: ["metadata"] })).toHaveLength(10);
   expect(rules({ isolated: true, select: ["aura"] })).toHaveLength(5);
   expect(rules({ isolated: true, select: ["locker"] })).toHaveLength(3);
   expect(rules({ isolated: true, select: ["lwc"] })).toHaveLength(48);
@@ -26,6 +27,30 @@ test("exposes the embedded version and filters rule metadata", () => {
     category: "errorprone",
   });
   expect(() => rules({ select: ["NoSuchRule"] })).toThrow(/unknown rule selector/);
+});
+
+test("checks metadata references only for types declared complete", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-metadata-"));
+  try {
+    const config = join(dir, "aplint.toml");
+    const src = join(dir, "src");
+    mkdirSync(src);
+    writeFileSync(join(dir, "sfdx-project.json"), '{"packageDirectories":[{"path":"src"}]}');
+    const path = join(src, "Team.permissionset-meta.xml");
+    const source =
+      "<PermissionSet><classAccesses><apexClass>Service</apexClass></classAccesses></PermissionSet>";
+    writeFileSync(path, source);
+    const options = { paths: [path], select: ["metadata"] };
+    expect((await lint({ ...options, isolated: true })).diagnostics).toEqual([]);
+    writeFileSync(config, "[metadata]\ncomplete-apex-classes = true\n");
+    expect((await lint({ ...options, config })).diagnostics).toMatchObject([
+      { code: "MD001", category: "metadata" },
+    ]);
+    writeFileSync(join(src, "Service.cls"), "public class Service {}");
+    expect((await lint({ ...options, config })).diagnostics).toEqual([]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("checks Aura bundles and keeps Locker opt-in", async () => {
@@ -137,7 +162,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.13.3");
+  expect(version()).toBe("0.14.0");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {

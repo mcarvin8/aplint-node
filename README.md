@@ -43,6 +43,20 @@ its language, token count and locations. To check just one language, try
 
 By default, findings produce exit code 1. Use `--exit-zero` to report findings without failing the job.
 
+### Salesforce metadata
+
+The [ten metadata checks](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#salesforce-metadata)
+catch broken references in permission sets, Flows and Lightning web components.
+Enable only types your Salesforce project contains in full. For example, if you keep
+all Apex classes locally, add this to `aplint.toml`.
+
+```toml
+[metadata]
+complete-apex-classes = true
+```
+
+Run `npx aplint check force-app --select metadata` to check references across package directories.
+
 ### Aura JavaScript
 
 The [five default Aura checks](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#aura-javascript)

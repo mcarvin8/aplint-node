@@ -170,6 +170,12 @@ pub fn rules(options: Option<RuleOptions>) -> Result<Vec<RuleInfo>> {
         opts.and_then(|o| o.config.as_deref()),
         opts.and_then(|o| o.isolated),
     )?;
+    // Workspace filters out metadata checks for incomplete inventories. This catalog-only
+    // configuration lists them even when the user's workspace cannot run them.
+    config.complete_apex_classes = true;
+    config.complete_custom_objects = true;
+    config.complete_custom_fields = true;
+    config.complete_flows = true;
     // Match the CLI inventory, including opt-in rules when unfiltered.
     if config.select.is_empty() {
         config.select.push("ALL".into());
@@ -221,5 +227,5 @@ pub fn run_cli(args: Vec<String>) -> Result<u8> {
 /// Version of the embedded aplint engine.
 #[napi]
 pub fn version() -> &'static str {
-    "0.13.3"
+    "0.14.0"
 }
