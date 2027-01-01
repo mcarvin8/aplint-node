@@ -46,7 +46,7 @@ By default, findings produce exit code 1. Use `--exit-zero` to report findings w
 ### Salesforce metadata
 
 The [ten metadata checks](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#salesforce-metadata)
-catch broken references in permission sets, Flows and Lightning web components.
+catch broken references in permission sets, profiles, Flows and Lightning web components.
 Enable only types your Salesforce project contains in full. For example, if you keep
 all Apex classes locally, add this to `aplint.toml`.
 
@@ -56,6 +56,8 @@ complete-apex-classes = true
 ```
 
 Run `npx aplint check force-app --select metadata` to check references across package directories.
+Add `--cache --stats` to see reuse across scans. The engine tracks parent relationships
+in LWC schema imports and can also check [package dependencies](https://github.com/mcarvin8/aplint/blob/main/docs/configuration.md#package-dependencies).
 
 ### Aura JavaScript
 
