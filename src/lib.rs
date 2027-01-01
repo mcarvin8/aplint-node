@@ -227,5 +227,5 @@ pub fn run_cli(args: Vec<String>) -> Result<u8> {
 /// Version of the embedded aplint engine.
 #[napi]
 pub fn version() -> &'static str {
-    "0.14.0"
+    "0.14.1"
 }

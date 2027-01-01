@@ -63,9 +63,13 @@ Explicit `ALL` and `AU` selectors also enable Locker.
 
 ## Metadata references
 
-Use `lint()` for project-wide reference checks. The engine reads package directories from
+Use `lint()` for project-wide reference checks. LWC schema imports can follow up to three
+parent relationships through local field metadata. Set `check-package-dependencies = true`
+under `[metadata]` to check visibility between named local packages for the enabled inventories.
+
+The engine reads package directories from
 `sfdx-project.json` and checks only types declared complete in the
-[`[metadata]` configuration](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#salesforce-metadata).
+[`[metadata]` configuration](https://github.com/mcarvin8/aplint/blob/main/docs/configuration.md#salesforce-metadata).
 Selecting the rules alone does not declare any type complete.
 
 ```js

@@ -53,6 +53,54 @@ test("checks metadata references only for types declared complete", async () => 
   }
 });
 
+test("resolves LWC parent fields and package dependencies outside the scan paths", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-relationships-"));
+  try {
+    const config = join(dir, "aplint.toml");
+    writeFileSync(
+      config,
+      "[metadata]\ncomplete-custom-fields=true\ncheck-package-dependencies=true\n",
+    );
+    const bundle = join(dir, "ui", "lwc", "panel");
+    const fields = join(dir, "core", "objects", "Contact", "fields");
+    mkdirSync(bundle, { recursive: true });
+    mkdirSync(fields, { recursive: true });
+    writeFileSync(
+      join(bundle, "panel.js"),
+      "import region from '@salesforce/schema/Contact.Parent__r.Region__c';",
+    );
+    writeFileSync(
+      join(fields, "Parent__c.field-meta.xml"),
+      "<CustomField><referenceTo>Account</referenceTo></CustomField>",
+    );
+    const check = async (dependencies: { package: string }[]) => {
+      writeFileSync(
+        join(dir, "sfdx-project.json"),
+        JSON.stringify({
+          packageDirectories: [
+            { path: "ui", package: "UI", dependencies },
+            { path: "core", package: "Core" },
+          ],
+        }),
+      );
+      return (await lint({ paths: [bundle], config, select: ["metadata"] })).diagnostics;
+    };
+    expect(await check([])).toMatchObject([
+      { code: "MD010", message: expect.stringContaining("package 'Core'") },
+    ]);
+    const deps = [{ package: "Core" }];
+    expect(await check(deps)).toMatchObject([
+      { code: "MD010", message: expect.stringContaining("Account.Region__c") },
+    ]);
+    const account = join(dir, "core", "objects", "Account", "fields");
+    mkdirSync(account, { recursive: true });
+    writeFileSync(join(account, "Region__c.field-meta.xml"), "<CustomField/>");
+    expect(await check(deps)).toEqual([]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("checks Aura bundles and keeps Locker opt-in", async () => {
   const dir = mkdtempSync(join(tmpdir(), "aplint-aura-"));
   try {
@@ -162,7 +210,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.14.0");
+  expect(version()).toBe("0.14.1");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {
