@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/mcarvin8/aplint-node/compare/v0.13.0...v0.14.0) (2027-01-01)
+
+
+### Features
+
+* use aplint 0.14.1 for metadata relationship and package checks ([#44](https://github.com/mcarvin8/aplint-node/issues/44)) ([1e73520](https://github.com/mcarvin8/aplint-node/commit/1e735201182d59b2b3945fe4276ff5a6b92de89c))
+
 ## [0.13.0](https://github.com/mcarvin8/aplint-node/compare/v0.12.0...v0.13.0) (2026-12-31)
 
 
