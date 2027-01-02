@@ -14,7 +14,8 @@ const cli = (...args: string[]) =>
 
 test("exposes the embedded version and filters rule metadata", () => {
   expect(cli("--version").stdout.trim()).toBe(`aplint ${version()}`);
-  expect(rules({ isolated: true })).toHaveLength(168);
+  expect(rules({ isolated: true })).toHaveLength(171);
+  expect(rules({ isolated: true, select: ["graph"] })).toHaveLength(3);
   expect(rules({ isolated: true, select: ["metadata"] })).toHaveLength(10);
   expect(rules({ isolated: true, select: ["aura"] })).toHaveLength(5);
   expect(rules({ isolated: true, select: ["locker"] })).toHaveLength(3);
@@ -48,6 +49,30 @@ test("checks metadata references only for types declared complete", async () => 
     ]);
     writeFileSync(join(src, "Service.cls"), "public class Service {}");
     expect((await lint({ ...options, config })).diagnostics).toEqual([]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("follows a typed Apex helper across files only when graph rules are enabled", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aplint-graph-"));
+  try {
+    writeFileSync(join(dir, "Writer.cls"), "class Writer { void save(Account a){ update a; } }");
+    writeFileSync(
+      join(dir, "Caller.cls"),
+      "class Caller { void run(Writer helper, List<Account> rows){ for(Account row : rows){ helper.save(row); } } }",
+    );
+    const options = { paths: [dir], isolated: true };
+    const defaults = await lint(options);
+    expect(defaults.diagnostics.some((hit) => hit.category === "graph")).toBe(false);
+    const result = await lint({ ...options, select: ["graph"] });
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: "GE002",
+        category: "graph",
+        message: expect.stringContaining("writer.save:1 -> DML"),
+      },
+    ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -210,7 +235,7 @@ test("reports errors without exiting the host", async () => {
   );
   expect(cli("--bad-flag").status).toBe(2);
   expect(() => runCli(["rules", "--select", "NoSuchRule"])).toThrow(/unknown rule selector/);
-  expect(version()).toBe("0.14.1");
+  expect(version()).toBe("0.15.1");
 });
 
 test("the CLI reuses cached findings and refreshes edited files", () => {
