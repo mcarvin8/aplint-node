@@ -43,6 +43,13 @@ its language, token count and locations. To check just one language, try
 
 By default, findings produce exit code 1. Use `--exit-zero` to report findings without failing the job.
 
+### Apex graph preview
+
+Run `npx aplint check . --select graph` to find unimplemented types, database work
+inside loops and repeated schema lookups across Apex helpers. These checks are opt-in.
+From JavaScript, use `await lint({ paths: ["."], select: ["graph"] })` so the linter
+can index other files. See the [resolution limits](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#apex-graph-preview).
+
 ### Salesforce metadata
 
 The [ten metadata checks](https://github.com/mcarvin8/aplint/blob/main/docs/rules.md#salesforce-metadata)
