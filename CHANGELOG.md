@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/mcarvin8/aplint-node/compare/v0.14.0...v0.15.0) (2027-01-02)
+
+
+### Features
+
+* expose the Apex graph preview with aplint 0.15.1 ([#47](https://github.com/mcarvin8/aplint-node/issues/47)) ([22f170a](https://github.com/mcarvin8/aplint-node/commit/22f170a7feb6f97c0b3175865648dfedd96727ca))
+
 ## [0.14.0](https://github.com/mcarvin8/aplint-node/compare/v0.13.0...v0.14.0) (2027-01-01)
 
 
